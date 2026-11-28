@@ -484,6 +484,41 @@ namespace hal
         }
     }
 
+    namespace
+    {
+        // jedi cannot know the type of a variable that comes from an unannotated parameter (net = ff.get_fan_in_net(pin)),
+        // so it offers nothing. In that case the members of all HAL classes that match the typed name are suggested.
+        const char* kMemberFallback = R"PY(
+import re as _re, inspect as _inspect
+
+def _hal_member_fallback(text, module):
+    line = text.split("\n")[-1]
+    m = _re.search(r"([A-Za-z_]\w*)?\s*\.\s*([A-Za-z_]\w*)$", line)
+    if not m or len(m.group(2)) < 2:
+        return []
+    receiver = (m.group(1) or "").lower().replace("_", "")
+    prefix = m.group(2)
+    owners = {}
+    for cname in dir(module):
+        cls = getattr(module, cname, None)
+        if not _inspect.isclass(cls):
+            continue
+        for member in dir(cls):
+            if member.startswith("_") or not member.startswith(prefix) or member == prefix:
+                continue
+            owners.setdefault(member, []).append(cname)
+    def rank(item):
+        name, classes = item
+        near = any(receiver and (c.lower() == receiver or receiver.startswith(c.lower()) or c.lower().startswith(receiver)) for c in classes)
+        return (0 if near else 1, name)
+    result = []
+    for name, classes in sorted(owners.items(), key=rank)[:80]:
+        shown = ", ".join(classes[:2]) + (", ..." if len(classes) > 2 else "")
+        result.append((name + "\t" + shown, name[len(prefix):]))
+    return result
+)PY";
+    }    // namespace
+
     std::vector<std::tuple<std::string, std::string>> PythonContext::complete(const QString& text, bool use_console_context)
     {
         PyGILState_STATE state = PyGILState_Ensure();
@@ -519,6 +554,17 @@ namespace hal
                 auto a = entry.attr("name_with_symbols").cast<std::string>();
                 auto b = entry.attr("complete").cast<std::string>();
                 ret_val.emplace_back(a, b);
+            }
+
+            if (ret_val.empty())
+            {
+                py::dict helper;
+                py::exec(kMemberFallback, helper);
+                for (const auto& entry : helper["_hal_member_fallback"](text.toStdString(), py::module::import("hal_py")))
+                {
+                    auto pair = entry.cast<std::tuple<std::string, std::string>>();
+                    ret_val.emplace_back(std::get<0>(pair), std::get<1>(pair));
+                }
             }
         }
         catch (py::error_already_set& e)
