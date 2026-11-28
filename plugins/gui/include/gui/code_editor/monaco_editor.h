@@ -140,6 +140,9 @@ namespace hal
         /// Emitted when the user pressed Ctrl+Enter inside the editor.
         void runRequested();
 
+        /// Emitted when the user toggled the word wrap inside the editor (Alt+Z).
+        void lineWrapChanged(bool enabled);
+
         /// Emitted when the user zoomed the text with Ctrl+Plus, Ctrl+Minus, Ctrl+0 or Ctrl+mouse wheel.
         void fontSizeChanged(int size);
 

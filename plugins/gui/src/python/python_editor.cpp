@@ -279,7 +279,7 @@ namespace hal
 
         mSettingHighlight = new SettingsItemCheckbox("Highlight Current Lines", "python/highlight_current_line", true, "Python Editor", "The current line in the editor gets highlighted if enabled.");
 
-        mSettingLineWrap = new SettingsItemCheckbox("Line Wrap", "python/line_wrap", false, "Python Editor", "Autowraps lines in the editor to prevent horizontal scroll bars.");
+        mSettingLineWrap = new SettingsItemCheckbox("Wrap long lines", "python/line_wrap", true, "Python Editor", "Wraps long lines at the edge of the editor instead of scrolling horizontally. Alt+Z toggles it while you edit.");
 
         mSettingMinimap = new SettingsItemCheckbox("Code Minimap", "python/minimap", false, "Python Editor", "Enable code minimap.");
 
@@ -885,6 +885,7 @@ namespace hal
 
         connect(mSettingFontSize, &SettingsItemSpinbox::intChanged, editor, &MonacoEditor::setFontSize);
         // zooming inside an editor (Ctrl+Plus/Minus/Wheel) updates the setting, which resizes the other tabs as well
+        connect(editor, &MonacoEditor::lineWrapChanged, mSettingLineWrap, [this](bool enabled) { mSettingLineWrap->setValue(enabled); });
         connect(editor, &MonacoEditor::fontSizeChanged, mSettingFontSize, [this](int size) { mSettingFontSize->setValue(size); });
         connect(mSettingMinimap, &SettingsItemCheckbox::boolChanged, editor, &MonacoEditor::setMinimapEnabled);
         connect(mSettingLineWrap, &SettingsItemCheckbox::boolChanged, editor, &MonacoEditor::setLineWrapEnabled);

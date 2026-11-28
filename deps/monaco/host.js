@@ -135,7 +135,14 @@
         });
         editor.onKeyDown(function () { post('keyPressed'); });
 
-        // font zoom: Ctrl +, Ctrl -, Ctrl 0 and Ctrl + mouse wheel (built in), the size is reported back so HAL can store it
+        // Alt+Z toggles word wrap like in VS Code, the new state is reported so HAL can store it in the setting
+    editor.addCommand(monaco.KeyMod.Alt | monaco.KeyCode.KeyZ, function () {
+        var on = editor.getOption(monaco.editor.EditorOption.wordWrap) === 'on';
+        editor.updateOptions({ wordWrap: on ? 'off' : 'on' });
+        post('wordWrapChanged', !on);
+    });
+
+    // font zoom: Ctrl +, Ctrl -, Ctrl 0 and Ctrl + mouse wheel (built in), the size is reported back so HAL can store it
         var MIN_FONT_SIZE = 6, MAX_FONT_SIZE = 48, DEFAULT_FONT_SIZE = 11;
         function setFontSize(size) {
             size = Math.max(MIN_FONT_SIZE, Math.min(MAX_FONT_SIZE, size));
@@ -172,8 +179,12 @@
                     pendingCompletions[id] = function (items) {
                         resolve({
                             suggestions: items.map(function (it) {
+                                // "name<TAB>owner": the owning HAL class is shown next to the name
+                                var parts = it.label.split('\t');
                                 return {
-                                    label: it.label,
+                                    label: parts[0],
+                                    detail: parts[1],
+                                    filterText: parts[0],
                                     kind: monaco.languages.CompletionItemKind.Variable,
                                     // jedi reports only the part that is still missing, the range covers the word typed so far
                                     insertText: word.word + it.insertText,

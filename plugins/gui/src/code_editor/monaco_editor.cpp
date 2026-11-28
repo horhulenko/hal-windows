@@ -267,6 +267,15 @@ namespace hal
             Q_EMIT saveRequested();
         else if (type == "runRequested")
             Q_EMIT runRequested();
+        else if (type == "wordWrapChanged")
+        {
+            const bool enabled = args.at(0).toBool();
+            if (enabled != mLineWrap)
+            {
+                mLineWrap = enabled;
+                Q_EMIT lineWrapChanged(enabled);
+            }
+        }
         else if (type == "fontSizeChanged")
         {
             const int size = args.at(0).toInt();
