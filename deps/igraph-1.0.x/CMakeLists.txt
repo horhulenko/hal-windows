@@ -8,8 +8,9 @@ set (IGRAPH_INCLUDES  "${IGRAPH_INSTALL}/include")
 if(WIN32)
     # MSVC links against the import library, the DLL lands in ${IGRAPH_INSTALL}/bin
     set (IGRAPH_LIB   "${IGRAPH_INSTALL}/lib/igraph.lib")
-    # never pick up MinGW libraries (e.g. libgmp.a) from other toolchains, use igraph's bundled third-party code
-    set (IGRAPH_EXTRA_ARGS "-DIGRAPH_USE_INTERNAL_GMP=ON" "-DIGRAPH_USE_INTERNAL_BLAS=ON" "-DIGRAPH_USE_INTERNAL_LAPACK=ON" "-DIGRAPH_USE_INTERNAL_ARPACK=ON" "-DIGRAPH_USE_INTERNAL_GLPK=ON" "-DIGRAPH_USE_INTERNAL_PLFIT=ON" "-DIGRAPH_OPENMP_SUPPORT=OFF" "-DCMAKE_IGNORE_PREFIX_PATH=${CMAKE_IGNORE_PREFIX_PATH}")
+    # never pick up MinGW libraries (e.g. libgmp.a) from other toolchains, use igraph's bundled third-party code;
+    # GraphML needs libxml2, which would be taken from whatever the build machine has (HAL does not read GraphML)
+    set (IGRAPH_EXTRA_ARGS "-DIGRAPH_USE_INTERNAL_GMP=ON" "-DIGRAPH_USE_INTERNAL_BLAS=ON" "-DIGRAPH_USE_INTERNAL_LAPACK=ON" "-DIGRAPH_USE_INTERNAL_ARPACK=ON" "-DIGRAPH_USE_INTERNAL_GLPK=ON" "-DIGRAPH_USE_INTERNAL_PLFIT=ON" "-DIGRAPH_OPENMP_SUPPORT=OFF" "-DIGRAPH_GRAPHML_SUPPORT=OFF" "-DCMAKE_IGNORE_PREFIX_PATH=${CMAKE_IGNORE_PREFIX_PATH}")
 else()
     set (IGRAPH_LIB   "${IGRAPH_INSTALL}/lib/libigraph${CMAKE_SHARED_LIBRARY_SUFFIX}")
     set (IGRAPH_EXTRA_ARGS "")
