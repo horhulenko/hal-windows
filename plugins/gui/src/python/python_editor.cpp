@@ -895,6 +895,8 @@ namespace hal
         mTabWidget->addTab(editor, QString("Unnamed Script ").append(QString::number(++mNewFileCounter)));
         mTabWidget->setCurrentIndex(mTabWidget->count() - 1);
         editor->setModified(false);
+        // Ctrl+S inside the editor saves this script
+        connect(editor, &MonacoEditor::saveRequested, this, &PythonEditor::handleActionSaveFile);
         connect(editor, &PythonCodeEditor::keyPressed, this, &PythonEditor::handleKeyPressed);
         connect(editor, &PythonCodeEditor::textChanged, this, &PythonEditor::handleTextChanged);
     }
