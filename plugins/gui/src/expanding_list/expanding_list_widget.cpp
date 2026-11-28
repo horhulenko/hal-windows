@@ -21,8 +21,8 @@ namespace hal
         mContent->setFrameStyle(QFrame::NoFrame);
         mContent->setLayout(mContentLayout);
         mContentLayout->setAlignment(Qt::AlignTop);
-        mContentLayout->setContentsMargins(0, 0, 0, 0);
-        mContentLayout->setSpacing(0);
+        mContentLayout->setContentsMargins(8, 0, 8, 8);
+        mContentLayout->setSpacing(2);
         mSpacer->setObjectName("spacer");
         mSpacer->setFrameStyle(QFrame::NoFrame);
         mContentLayout->addWidget(mSpacer);

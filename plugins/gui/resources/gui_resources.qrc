@@ -112,6 +112,7 @@
 	<file alias="zoom_waveform">icons/zoom_waveform.png</file>
         <file alias="x_delete">icons/x_delete.png</file>
         <file alias="check-mark">icons/check-mark.png</file>
+        <file alias="indicator-check">icons/indicator-check.svg</file>
         <file alias="attention">icons/attention.png</file> 
         <file alias="insert-plugin">icons/0501-insert-plugin.svg</file>
         <file alias="cli-options">icons/0502-cli-options.svg</file>

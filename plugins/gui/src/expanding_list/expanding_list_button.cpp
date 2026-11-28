@@ -45,6 +45,8 @@ namespace hal
                                   "graph", "graph",
                                   "navig", "graph",
                                   "pytho", "python",
+                                  "pyedi", "python",
+                                  "globa", "graph",
                                   "selec", "gen-window",
                                   "appea", "preferences",
                                   "exper", "preferences",
@@ -157,7 +159,7 @@ namespace hal
     void ExpandingListButton::setDefaultIcon(const QString& text)
     {
         QString iconPath = sIconMap.value(text.left(5).toLower());
-        if (iconPath.isEmpty()) iconPath = ":/icons/python";
+        if (iconPath.isEmpty()) iconPath = ":/icons/preferences";
         setIconPath(iconPath);
     }
 

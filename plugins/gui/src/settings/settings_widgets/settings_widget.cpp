@@ -57,6 +57,7 @@ namespace hal
             description->setWordWrap(true);
             m_layout->addWidget(description);
         }
+        mContainer->setContentsMargins(0, 10, 0, 0);
         m_layout->addLayout(mContainer);
 
         hide();

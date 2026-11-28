@@ -1644,7 +1644,7 @@ hal--AboutDialog #about-licenses
 }
 
 /* =====================================================================================================================
- * Settings page: navigation on the left, rows with descriptions on the right, footer with the actions
+ * Settings page: navigation on the left, rows with descriptions next to it, footer with the actions
  * ===================================================================================================================== */
 
 hal--MainSettingsWidget
@@ -1666,8 +1666,8 @@ hal--MainSettingsWidget #Searchbar-container hal--Searchbar
 {
     min-width        : 320px;
     max-width        : 320px;
-    min-height       : 36px;
-    max-height       : 36px;
+    min-height       : 40px;
+    max-height       : 40px;
     background-color : @surface-canvas@;
     border           : 1px solid @border@;
     border-radius    : @radius-control@;
@@ -1686,30 +1686,39 @@ hal--MainSettingsWidget #settings-footer
     border-top       : 1px solid @border-subtle@;
 }
 
+hal--MainSettingsWidget #settings-footer QPushButton
+{
+    min-height : 24px;
+    padding    : 7px 18px;
+    font-size  : @font-size@;
+}
+
 hal--MainSettingsWidget QScrollArea,
 hal--MainSettingsWidget QScrollArea > QWidget > QWidget
 {
     background-color : transparent;
 }
 
+/* ---------- one setting: title and description on the left, the control below or, for switches, on the right ---------- */
+
 hal--SettingsWidget
 {
     background-color : transparent;
     border           : none;
     border-bottom    : 1px solid @border-subtle@;
-    border-left      : 2px solid transparent;
-    padding          : 16px 12px 16px 14px;
+    border-left      : 3px solid transparent;
+    padding          : 14px 8px 14px 13px;
     margin           : 0px;
 }
 
 hal--SettingsWidget[dirty=true]
 {
-    border-left : 2px solid @accent@;
+    border-left : 3px solid @accent@;
 }
 
 hal--SettingsWidget[conflicts=true]
 {
-    border-left : 2px solid @danger@;
+    border-left : 3px solid @danger@;
 }
 
 hal--SettingsWidget QLabel
@@ -1721,6 +1730,7 @@ hal--SettingsWidget QLabel
 
 hal--SettingsWidget #name-label
 {
+    font-size   : 15px;
     font-weight : 600;
     min-height  : 24px;
     max-height  : 24px;
@@ -1730,19 +1740,61 @@ hal--SettingsWidget #description-label
 {
     color     : @text-muted@;
     font-size : @font-size-small@;
-    margin    : 2px 0px 10px 0px;
+    margin    : 2px 0px 0px 0px;
 }
 
 hal--SettingsWidget QToolButton
 {
     color     : @accent@;
     font-size : @font-size-small@;
-    padding   : 2px 8px;
+    padding   : 3px 10px;
 }
 
 hal--SettingsWidget QToolButton:disabled
 {
     color : @text-disabled@;
+}
+
+hal--SettingsWidget QSpinBox,
+hal--SettingsWidget QComboBox
+{
+    min-height : 22px;
+    min-width  : 160px;
+    max-width  : 240px;
+    font-size  : @font-size@;
+}
+
+hal--SettingsWidget QLineEdit
+{
+    min-height : 22px;
+    font-size  : @font-size@;
+}
+
+hal--SettingsWidget QCheckBox
+{
+    spacing   : 0px;
+    font-size : @font-size@;
+}
+
+hal--SettingsWidget QCheckBox::indicator
+{
+    width         : 22px;
+    height        : 22px;
+    border        : 1.5px solid @border-strong@;
+    border-radius : 6px;
+    background    : @surface-canvas@;
+}
+
+hal--SettingsWidget QCheckBox::indicator:hover
+{
+    border-color : @text-muted@;
+}
+
+hal--SettingsWidget QCheckBox::indicator:checked
+{
+    background   : @accent@;
+    border-color : @accent@;
+    image        : url(:/icons/indicator-check);
 }
 
 hal--SettingsWidget hal--keybind_edit[validated=false] QLineEdit
@@ -1770,13 +1822,15 @@ hal--MainSettingsWidget hal--PreviewWidget *
     background-color : transparent;
 }
 
+/* ---------- navigation ---------- */
+
 hal--MainSettingsWidget hal--ExpandingListWidget
 {
     background-color : @surface-base@;
     border           : none;
     border-right     : 1px solid @border-subtle@;
-    min-width        : 240px;
-    max-width        : 240px;
+    min-width        : 260px;
+    max-width        : 260px;
 }
 
 hal--MainSettingsWidget hal--ExpandingListWidget #content
@@ -1796,11 +1850,13 @@ hal--MainSettingsWidget hal--ExpandingListWidget #spacer
 
 hal--MainSettingsWidget hal--ExpandingListButton
 {
-    min-height          : 36px;
-    max-height          : 36px;
+    min-height          : 40px;
+    max-height          : 40px;
     background-color    : transparent;
     color               : @text-muted@;
     border              : none;
+    border-radius       : @radius-control@;
+    font-size           : @font-size@;
     qproperty-iconStyle : "all->@icon@";
 }
 
@@ -1833,28 +1889,25 @@ hal--MainSettingsWidget hal--ExpandingListButton[selected=true] #text-label
 
 hal--MainSettingsWidget hal--ExpandingListButton[level="0"] #left-border
 {
-    min-width : 4px;
-    max-width : 4px;
+    min-width : 12px;
+    max-width : 12px;
 }
 
 hal--MainSettingsWidget hal--ExpandingListButton[level="1"] #left-border
 {
-    min-width : 24px;
-    max-width : 24px;
+    min-width : 36px;
+    max-width : 36px;
 }
 
 hal--MainSettingsWidget hal--ExpandingListButton #icon-label
 {
-    padding : 0px 10px 0px 6px;
+    min-width : 20px;
+    max-width : 20px;
+    padding   : 0px 12px 0px 0px;
 }
 
 hal--MainSettingsWidget hal--ExpandingListButton #right-border
 {
-    min-width : 3px;
-    max-width : 3px;
-}
-
-hal--MainSettingsWidget hal--ExpandingListButton[selected=true] #right-border
-{
-    background-color : @accent@;
+    min-width : 8px;
+    max-width : 8px;
 }

@@ -121,8 +121,9 @@ namespace hal
 
         mContent->setFrameStyle(QFrame::NoFrame);
 
-        mContentLayout->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
-        mContentLayout->setContentsMargins(32, 8, 32, 32);
+        mContentLayout->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+        // 16 px plus the 16 px of the row padding put the text under the title of the page
+        mContentLayout->setContentsMargins(16, 8, 32, 32);
         mContentLayout->setSpacing(0);
         mContent->setLayout(mContentLayout);
 
@@ -131,7 +132,7 @@ namespace hal
 
         // the settings use the width of the page up to a comfortable reading width
         mSettingsContainer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        mSettingsContainer->setMaximumWidth(760);
+        mSettingsContainer->setMaximumWidth(880);
         mSettingsContainer->setFrameStyle(QFrame::NoFrame);
 
         mContainerLayout->setAlignment(Qt::AlignLeft);
@@ -141,7 +142,7 @@ namespace hal
 
         mContentLayout->addWidget(mSettingsContainer);
 
-        mButtonLayout->setContentsMargins(32, 12, 32, 12);
+        mButtonLayout->setContentsMargins(32, 14, 32, 14);
         mButtonLayout->setSpacing(8);
 
         // every setting shows its own description, the separate description box is not needed anymore

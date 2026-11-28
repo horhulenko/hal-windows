@@ -16,14 +16,14 @@ namespace hal
     SettingsWidgetCheckbox::SettingsWidgetCheckbox(SettingsItemCheckbox *item, QWidget *parent)
         : SettingsWidget(item, parent)
     {
-        QHBoxLayout* layout = new QHBoxLayout();
-        mContainer->addLayout(layout);
-
-        m_check_box = new QCheckBox(QString("set/unset"), this);
+        // the switch sits on the right of the title, so a row with a yes/no setting stays as slim as its text
+        m_check_box = new QCheckBox(this);
+        m_check_box->setToolTip(item->label());
+        m_check_box->setCursor(Qt::PointingHandCursor);
         connect(m_check_box, &QCheckBox::clicked, this, &SettingsWidgetCheckbox::on_state_changed);
-
-
-        layout->addWidget(m_check_box);
+        m_top_bar->addSpacing(8);
+        m_top_bar->addWidget(m_check_box);
+        mContainer->setContentsMargins(0, 0, 0, 0);
 
         /*
         QLabel* label = new QLabel(item->description(),this);
