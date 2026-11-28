@@ -37,9 +37,6 @@ namespace hal
     class DotViewer;
     class DotViewerSerializer;
 
-    /** The netlist that is currently loaded in the GUI. */
-    extern Netlist* gNetlist;
-
     /**
      * @class DotViewerPlugin
      * @brief Plugin interface for the DotViewerPlugin.

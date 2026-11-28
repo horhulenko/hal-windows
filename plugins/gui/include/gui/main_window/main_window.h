@@ -25,6 +25,8 @@
 
 #pragma once
 
+#include "gui/gui_export.h"
+
 #include "gui/action/action.h"
 #include "gui/content_layout_area/content_layout_area.h"
 #include "gui/settings/main_settings_widget.h"
@@ -299,7 +301,7 @@ namespace hal
 
         void clear();
 
-        static SettingsItemDropdown* sSettingStyle;
+        static GUI_GLOBAL_API SettingsItemDropdown* sSettingStyle;
 
     public Q_SLOTS:
         /**

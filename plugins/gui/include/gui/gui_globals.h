@@ -25,16 +25,7 @@
 
 #pragma once
 
-// Global variables of the GUI DLL have to be exported explicitly on Windows, the other plugins read them
-#ifdef _MSC_VER
-#ifdef gui_EXPORTS
-#define GUI_GLOBAL_API __declspec(dllexport)
-#else
-#define GUI_GLOBAL_API __declspec(dllimport)
-#endif
-#else
-#define GUI_GLOBAL_API
-#endif
+#include "gui/gui_export.h"
 
 #include "hal_core/netlist/netlist.h"
 

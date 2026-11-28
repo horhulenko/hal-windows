@@ -25,6 +25,8 @@
 
 #pragma once
 
+#include "gui/gui_export.h"
+
 #include "gui/content_widget/content_widget.h"
 
 #include "gui/graph_widget/contexts/graph_context.h"
@@ -256,7 +258,7 @@ namespace hal
         GraphCursor mSelectCursor;
 
     public:
-        static SettingsItemKeybind* sSettingZoomIn;
-        static SettingsItemKeybind* sSettingZoomOut;
+        static GUI_GLOBAL_API SettingsItemKeybind* sSettingZoomIn;
+        static GUI_GLOBAL_API SettingsItemKeybind* sSettingZoomOut;
     };
 }

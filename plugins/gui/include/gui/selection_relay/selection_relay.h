@@ -25,6 +25,8 @@
 
 #pragma once
 
+#include "gui/gui_export.h"
+
 #include "gui/gui_def.h"
 #include "hal_config.h"
 #include "hal_core/defines.h"
@@ -56,7 +58,7 @@ namespace hal
      * Remark: Changes within the selection that are done calling methods like addGate, removeNet, or setSelectedModules
      * are only applied after calling the relaySelectionChanged function.
      */
-    class SelectionRelay : public QObject
+    class GUI_GLOBAL_API SelectionRelay : public QObject
     {
         Q_OBJECT
 

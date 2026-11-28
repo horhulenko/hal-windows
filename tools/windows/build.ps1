@@ -46,6 +46,7 @@ cmake -S . -B $Build -G Ninja -DCMAKE_BUILD_TYPE=Release `
     "-DRAPIDJSON_ROOT=$(ToCMake $Deps)/rapidjson" `
     "-DZ3_ROOT=$(ToCMake $Deps)/z3" `
     "-DWEBVIEW2_ROOT=$(ToCMake $Deps)/webview2" `
+    "-DGRAPHVIZ_ROOT=$(ToCMake $Deps)/graphviz" `
     "-DPython3_ROOT_DIR=$(ToCMake $Python)" -DPython3_FIND_STRATEGY=LOCATION @args
 if ($LASTEXITCODE) { throw 'configure failed' }
 
@@ -54,6 +55,11 @@ if ($LASTEXITCODE) { throw 'build failed' }
 
 # libz3 has to sit next to the HAL DLLs
 Copy-Item (Join-Path $Deps 'z3\bin\libz3.dll') (Join-Path $Build 'bin') -Force
+
+# Graphviz (dot viewer): its libraries, the layout engines and the plugin list "config8" sit next to the HAL DLLs as well,
+# the Visual C++ runtime comes from the system
+Copy-Item (Join-Path $Deps 'graphviz\bin\*.dll'), (Join-Path $Deps 'graphviz\bin\config8') (Join-Path $Build 'bin') -Force `
+    -Exclude 'msvcp140*', 'vcruntime140*', 'concrt140*', 'vcomp140*'
 
 if ($Run) {
     $env:PATH = "$Qt\bin;$Python;$env:PATH"

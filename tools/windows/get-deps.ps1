@@ -11,6 +11,7 @@
       z3         SMT solver (prebuilt)
       zlib       built here, used by QuaZip for project archives
       webview2   Microsoft WebView2 SDK, hosts the Monaco code editor
+      graphviz   Graphviz 16 (prebuilt), lays out the graphs of the dot viewer plugin
       Qt         Qt 6.12 (base, SVG, Qt5Compat) from the official Qt repository
 
 .EXAMPLE
@@ -63,6 +64,16 @@ if (-not (Test-Path "$Deps\webview2\build\native\include\WebView2.h")) {
     Get-VerifiedFile -Url 'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.4370.26/microsoft.web.webview2.1.0.4370.26.nupkg' -Path $archive `
         -Sha512Base64 '6y+vmgBDP/1YeSZiQt9JRSj3w5ffdiL/uu/SwIQ3hSgyvqcnRGunhOvwGGG5WOrDp150G6MP8JjRG8AtW5FZ5w=='
     Expand-Any $archive "$Deps\webview2"
+}
+
+# --- Graphviz (prebuilt with MSVC, headers, import libraries and the DLLs of the layout engines)
+if (-not (Test-Path "$Deps\graphviz\include\graphviz\cgraph.h")) {
+    $archive = "$cache\graphviz-16.1.2-win64.zip"
+    Get-VerifiedFile -Url 'https://gitlab.com/api/v4/projects/4207231/packages/generic/graphviz-releases/16.1.2/windows_10_cmake_Release_Graphviz-16.1.2-win64.zip' -Path $archive `
+        -Sha256 '0924501672e796e05d3b6dd402d518e352ed28e9329dc668f40ce52357aa9f4b'
+    Expand-Any $archive "$cache\graphviz-x"
+    Move-Item "$cache\graphviz-x\Graphviz-16.1.2-win64" "$Deps\graphviz"
+    Remove-Item "$cache\graphviz-x" -Recurse -Force
 }
 
 # --- zlib, built once with MSVC

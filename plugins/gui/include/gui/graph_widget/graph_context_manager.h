@@ -25,6 +25,8 @@
 
 #pragma once
 
+#include "gui/gui_export.h"
+
 #include "hal_core/defines.h"
 #include "hal_core/netlist/gate_library/enums/pin_event.h"
 
@@ -419,7 +421,7 @@ namespace hal
 
         static SettingsItemCheckbox* sSettingNetGroupingToPins;
 
-        static SettingsItemCheckbox* sSettingPanOnMiddleButton;
+        static GUI_GLOBAL_API SettingsItemCheckbox* sSettingPanOnMiddleButton;
 
         static SettingsItemCheckbox* sSettingLayoutOnEveryChange;
     Q_SIGNALS:

@@ -50,6 +50,11 @@ ADD_DEFINITIONS(-DQGVCORE_LIB -D_PACKAGE_ast -D_dll_import -D_BLD_cdt -D_DLL_BLD
 
 ADD_DEFINITIONS(-DQVGCORE_LIB)
 
+# the Graphviz headers import their data (Agdirected, ...) from the DLLs only when GVDLL is set
+if(WIN32)
+    ADD_DEFINITIONS(-DGVDLL)
+endif()
+
 # Graphviz up to 13 lets a reader supply its own memory discipline, later versions dropped it
 if(HAS_AGDISC_MEM)
     ADD_DEFINITIONS(-DHAS_AGDISC_MEM)
@@ -82,6 +87,9 @@ SET_TARGET_PROPERTIES(qgvcore PROPERTIES
         ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
         LIBRARY_OUTPUT_DIRECTORY_${CFG} "${CMAKE_BINARY_DIR}/lib"
         ARCHIVE_OUTPUT_DIRECTORY_${CFG} "${CMAKE_BINARY_DIR}/lib"
+        # next to the HAL DLLs: the folder of the plugins is scanned and every library in it has to be a plugin
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+        RUNTIME_OUTPUT_DIRECTORY_${CFG} "${CMAKE_BINARY_DIR}/bin"
 )
 
 # TODO : verify install directory

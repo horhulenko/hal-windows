@@ -72,6 +72,11 @@ foreach ($folder in Get-ChildItem $redist -Directory | Where-Object { $_.Name -m
     Copy-Item (Join-Path $folder.FullName '*.dll') $bin -Force
 }
 
+# --- Graphviz for the dot viewer: libraries, layout engines and the plugin list, no command line tools
+Write-Host 'Adding Graphviz'
+Copy-Item (Join-Path $Deps 'graphviz\bin\*.dll'), (Join-Path $Deps 'graphviz\bin\config8') $bin -Force `
+    -Exclude 'msvcp140*', 'vcruntime140*', 'concrt140*', 'vcomp140*'
+
 # --- licenses
 $licenses = Join-Path $stage 'licenses'
 New-Item -ItemType Directory -Force $licenses | Out-Null

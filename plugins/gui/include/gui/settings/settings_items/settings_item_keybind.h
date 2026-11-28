@@ -25,6 +25,8 @@
 
 #pragma once
 
+#include "gui/gui_export.h"
+
 #include "gui/settings/settings_items/settings_item.h"
 
 #include <QObject>
@@ -39,7 +41,7 @@ namespace hal
      * @ingroup settings
      * @brief A SettingsItem to modify keybinds.
      */
-    class SettingsItemKeybind : public SettingsItem
+    class GUI_GLOBAL_API SettingsItemKeybind : public SettingsItem
     {
         Q_OBJECT
 

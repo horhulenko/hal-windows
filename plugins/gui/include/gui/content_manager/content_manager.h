@@ -25,6 +25,8 @@
 
 #pragma once
 
+#include "gui/gui_export.h"
+
 #include <QGraphicsScene>
 #include <QObject>
 #include <QStringList>
@@ -95,7 +97,7 @@ namespace hal
     /**
      * The base class for content widgets that are provided by a plugin rather than by the GUI itself.
      */
-    class ExternalContentWidget : public ContentWidget
+    class GUI_GLOBAL_API ExternalContentWidget : public ContentWidget
     {
         Q_OBJECT
         QString mPluginName;

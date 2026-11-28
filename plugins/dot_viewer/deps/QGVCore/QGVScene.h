@@ -59,7 +59,7 @@ private:
     StyleType mStyleType[2];
 };
 
-class QGVInteraction : public QObject
+class QGVCORE_EXPORT QGVInteraction : public QObject
 {
     Q_OBJECT
 

@@ -25,6 +25,8 @@
 
 #pragma once
 
+#include "gui/gui_export.h"
+
 #include "hal_core/netlist/event_system/event_handler.h"
 #include "hal_core/netlist/gate_library/enums/pin_event.h"
 #include "gui/grouping/grouping_color_serializer.h"
@@ -51,7 +53,7 @@ namespace hal
      *
      * Also the NetlistRelay stores the color for modules which can accessed via NetlistRelay::getModuleColor
      */
-    class NetlistRelay : public QObject
+    class GUI_GLOBAL_API NetlistRelay : public QObject
     {
         Q_OBJECT
 
