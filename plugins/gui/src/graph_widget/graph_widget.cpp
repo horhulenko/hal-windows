@@ -151,10 +151,6 @@ namespace hal
         if (!text.isEmpty())
             mProgressBar->setText(text);
         mProgressBar->setValue(percent);
-		if (QThread::currentThread() == qApp->thread())
-        {
-            qApp->processEvents();
-        }
     }
 
     void GraphWidget::showComments(const Node &nd)
@@ -1098,11 +1094,21 @@ namespace hal
         if (QThread::currentThread() == qApp->thread())
         {
             apply();
-            qApp->processEvents();
+            // The plugin blocks the GUI thread, so the overlay is only painted if the event loop runs here. A report
+            // that arrives while this loop is running (a plugin reporting from a slot) must not start another one.
+            static bool pumping = false;
+            if (!pumping)
+            {
+                pumping = true;
+                qApp->processEvents();
+                pumping = false;
+            }
         }
-
         else
+        {
+            // reports from a worker thread are applied by the running event loop, nothing has to be pumped
             QMetaObject::invokeMethod(qApp, apply, Qt::QueuedConnection);
+        }
     }
 
 }    // namespace hal
