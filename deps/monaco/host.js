@@ -135,6 +135,12 @@
         });
         editor.onKeyDown(function () { post('keyPressed'); });
 
+        // undo and redo are bound explicitly, they must work no matter what the host window does with these keys
+        var undoRedo = function (action) { return function () { editor.focus(); editor.trigger('keyboard', action, null); }; };
+        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyZ, undoRedo('undo'));
+        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyY, undoRedo('redo'));
+        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyZ, undoRedo('redo'));
+
         // Alt+Z toggles word wrap like in VS Code, the new state is reported so HAL can store it in the setting
     editor.addCommand(monaco.KeyMod.Alt | monaco.KeyCode.KeyZ, function () {
         var on = editor.getOption(monaco.editor.EditorOption.wordWrap) === 'on';
