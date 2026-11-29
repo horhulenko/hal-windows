@@ -31,6 +31,10 @@ if(WIN32)
 endif()
 if(WIN32)
     target_link_libraries(hal dbghelp)
+    # The stack of the main thread and the default of every other thread come from the executable. Windows reserves
+    # 1 MB, Linux 8 MB: recursions of HAL, its plugins and Qt that are fine on Linux would overflow.
+    target_link_options(hal PRIVATE /STACK:8388608)
+    target_link_options(hal-gui PRIVATE /STACK:8388608)
 endif()
 install(TARGETS hal RUNTIME DESTINATION ${BINARY_INSTALL_DIRECTORY} PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE INCLUDES DESTINATION ${INCLUDE_INSTALL_DIRECTORY})
 if(${CMAKE_BUILD_TYPE} STREQUAL "Debug")
