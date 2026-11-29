@@ -35,6 +35,7 @@ namespace hal
     /* forward declaration */
     class Netlist;
     class DotViewer;
+    class DotViewerFactory;
     class DotViewerSerializer;
 
     /**
@@ -98,5 +99,10 @@ namespace hal
          * Called when the plugin is unloaded, which releases the GUI extension again.
          */
         void on_unload() override;
+
+    private:
+        /// The factory is also registered as project serializer. It has to be deleted when the plugin is unloaded,
+        /// otherwise the project manager keeps a pointer into the unloaded library and the next project crashes.
+        DotViewerFactory* mFactory = nullptr;
     };
 }    // namespace hal

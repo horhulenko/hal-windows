@@ -43,15 +43,17 @@ namespace hal
 
     void DotViewerPlugin::on_load()
     {
-        DotViewerFactory* dvFactory = new DotViewerFactory(QString::fromStdString(get_name()));
-        ExternalContent::instance()->append(dvFactory);
-        if (gNetlist) gContentManager->addExternalWidget(dvFactory);
+        mFactory = new DotViewerFactory(QString::fromStdString(get_name()));
+        ExternalContent::instance()->append(mFactory);
+        if (gNetlist) gContentManager->addExternalWidget(mFactory);
     }
 
     void DotViewerPlugin::on_unload()
     {
         QString pluginName = QString::fromStdString(get_name());
         ExternalContent::instance()->removePlugin(pluginName);
+        delete mFactory;
+        mFactory = nullptr;
     }
 
     void DotViewerPlugin::initialize()
