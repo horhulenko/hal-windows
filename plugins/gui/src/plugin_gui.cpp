@@ -27,6 +27,7 @@
 #include "hal_core/netlist/project_manager.h"
 #include "hal_core/utilities/project_directory.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QApplication>
 #include <QFile>
@@ -291,6 +292,10 @@ namespace hal
 
     void PluginGui::set_layout_locker(bool enable)
     {
+        // the plugin is also loaded when HAL runs without the GUI (scripts on the command line), then there is nothing to lock
+        if (!QCoreApplication::instance())
+            return;
+
         if (enable)
             mLayoutLockerList.append(new LayoutLocker);
         else
@@ -303,6 +308,10 @@ namespace hal
 
     void PluginGui::set_progress(int percent, const std::string& message)
     {
+        // without the GUI (scripts on the command line) there is no application object and no progress overlay
+        if (!QCoreApplication::instance())
+            return;
+
         GraphWidget::pluginProgressIndicator(percent, message);
     }
 }    // namespace hal
