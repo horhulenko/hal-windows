@@ -398,18 +398,9 @@ namespace hal
 
     void PythonEditor::handleTextChanged()
     {
-        if (std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count() - 100 < mLastClickTime)
-        {
-            PythonCodeEditor* currentEditor = dynamic_cast<PythonCodeEditor*>(mTabWidget->currentWidget());
-
-            QString tab_name = mTabWidget->tabText(mTabWidget->indexOf(currentEditor));
-
-            if (currentEditor)
-                gFileStatusManager->fileChanged(currentEditor->getUuid(), "Python tab: " + tab_name);
-
-            if (!tab_name.endsWith("*"))
-                mTabWidget->setTabText(mTabWidget->indexOf(currentEditor), tab_name + "*");
-        }
+        // The modified marker of the tab used to be set here, for a text change that followed a key press within 100 ms.
+        // The editor reports key presses and text changes as separate messages, which did not reliably arrive that close
+        // together. The marker now follows the modified state of the editor, see the connection in handleActionNewTab().
     }
 
     void PythonEditor::handleSearchbarTextEdited(const QString& text, SearchOptions opts)
@@ -897,6 +888,21 @@ namespace hal
         // Ctrl+S inside the editor saves this script
         connect(editor, &MonacoEditor::saveRequested, this, &PythonEditor::handleActionSaveFile);
         connect(editor, &PythonCodeEditor::keyPressed, this, &PythonEditor::handleKeyPressed);
+        // The tab shows a "*" exactly while the editor says that its text differs from the saved file: after typing,
+        // pasting or undoing, and no longer after saving or undoing back to the saved text.
+        connect(editor, &MonacoEditor::modificationChanged, this, [this, editor](bool modified) {
+            const int index = mTabWidget->indexOf(editor);
+            if (index < 0)
+                return;
+            QString name = mTabWidget->tabText(index);
+            while (name.endsWith("*"))
+                name.chop(1);
+            mTabWidget->setTabText(index, modified ? name + "*" : name);
+            if (modified)
+                gFileStatusManager->fileChanged(editor->getUuid(), "Python tab: " + name);
+            else
+                gFileStatusManager->fileSaved(editor->getUuid());
+        });
         connect(editor, &PythonCodeEditor::textChanged, this, &PythonEditor::handleTextChanged);
     }
 
