@@ -5,6 +5,7 @@
 
 #include "gui/action/action.h"
 #include "gui/content_manager/content_manager.h"
+#include "gui/content_frame/content_frame.h"
 #include "gui/docking_system/dock_bar.h"
 #include "gui/export/export_project_dialog.h"
 #include "gui/export/export_registered_format.h"
@@ -194,12 +195,14 @@ namespace hal
         mMenuFile      = new QMenu(mMenuBar);
         mMenuEdit      = new QMenu(mMenuBar);
         mMenuMacro     = new QMenu(mMenuBar);
+        mMenuView      = new QMenu(mMenuBar);
         mMenuUtilities = new QMenu(mMenuBar);
         mMenuPlugins   = new QMenu(mMenuBar);
         mMenuHelp      = new QMenu(mMenuBar);
 
         mMenuBar->addAction(mMenuFile->menuAction());
         mMenuBar->addAction(mMenuEdit->menuAction());
+        mMenuBar->addAction(mMenuView->menuAction());
         mMenuBar->addAction(mMenuMacro->menuAction());
         mMenuBar->addAction(mMenuUtilities->menuAction());
         mMenuBar->addAction(mMenuPlugins->menuAction());
@@ -297,6 +300,43 @@ namespace hal
         mActionQuit->setText("Quit");
         mMenuFile->setTitle("File");
         mMenuEdit->setTitle("Edit");
+        mMenuView->setTitle("View");
+        // The menu lists the panels of the open project, so a panel that was closed, moved or detached can always be
+        // brought back, and one entry restores the default arrangement. It is filled each time it opens.
+        connect(mMenuView, &QMenu::aboutToShow, this, [this]() {
+            mMenuView->clear();
+            const QList<ContentWidget*> panels = gContentManager ? gContentManager->panels() : QList<ContentWidget*>();
+            if (panels.isEmpty())
+            {
+                QAction* none = mMenuView->addAction("Open a project to see its panels");
+                none->setEnabled(false);
+                return;
+            }
+            for (ContentWidget* panel : panels)
+            {
+                QAction* action = mMenuView->addAction(panel->name());
+                action->setCheckable(true);
+                action->setChecked(panel->isVisible());
+                connect(action, &QAction::triggered, panel, [panel](bool checked) {
+                    if (checked)
+                    {
+                        if (panel->detachedFrame())
+                            panel->detachedFrame()->raise();
+                        else
+                            panel->open();
+                    }
+                    else
+                        panel->close();
+                });
+            }
+            mMenuView->addSeparator();
+            QAction* reset = mMenuView->addAction("Reset panel layout");
+            reset->setToolTip("Puts every panel back to its default place");
+            connect(reset, &QAction::triggered, this, []() {
+                if (gContentManager)
+                    gContentManager->resetLayout();
+            });
+        });
         mMenuMacro->setTitle("Macro");
         mMenuUtilities->setTitle("Utilities");
         mMenuPlugins->setTitle("Plugins");

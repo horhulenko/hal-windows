@@ -23,6 +23,8 @@ namespace hal
     int DockBar::sEndDropRange       = 0;
     int DockBar::sDropSpacing        = 0;
     DockButton* DockBar::sMoveMarker = nullptr;
+    bool DockBar::sDropHandled       = false;
+    bool DockBar::sDragWasOpen       = false;
 
     DockBar::DockBar(Qt::Orientation orientation, button_orientation b_orientation, QWidget* parent) : QFrame(parent), mButtonOrientation(b_orientation)
     {
@@ -41,9 +43,12 @@ namespace hal
             return;
 
         QDrag* drag              = new QDrag(this);
-        DockMimeData* mimeData = new DockMimeData(sDragButton->widget());
+        ContentWidget* dragged = sDragButton->widget();
+        DockMimeData* mimeData = new DockMimeData(dragged);
         drag->setPixmap(sDragButton->grab());
         drag->setHotSpot(QPoint(drag->pixmap().width() / 2, drag->pixmap().height() / 2));
+        sDragWasOpen = sDragButton->isChecked();
+        sDropHandled = false;
         sDragButton->hide();
         sDragButton->setChecked(false);
         sDragButton->widget()->close();
@@ -52,13 +57,18 @@ namespace hal
         drag->setMimeData(mimeData);
         collapseButtons();
         ContentDragRelay::instance()->relayDragStart();
-        Qt::DropAction dropAction = drag->exec(Qt::MoveAction);
-        if (!(dropAction & Qt::MoveAction))
+        drag->exec(Qt::MoveAction);
+        if (!sDropHandled)
         {
+            // No dock bar took the widget (released over the canvas, the code editor, another window, ...), so it goes
+            // back to where it came from, in the state it had. The button can never get lost by dragging.
             Q_EMIT stopAnimations();
             sDragButton->setAvailable(true);
             rearrangeButtons();
             sDragButton->show();
+            show();
+            if (sDragWasOpen)
+                dragged->open();
         }
         ContentDragRelay::instance()->relayDragEnd();
         sDragButton = nullptr;
@@ -171,23 +181,16 @@ namespace hal
             event->acceptProposedAction();
             ContentWidget* widget = mimedata->widget();
             widget->remove();
+            sDropHandled = true;
 
-            if (sMoveMarker == nullptr)
-            {
-                mAnchor->add(widget, count());
-                return;
-            }
+            // in front of the button the marker points to; at the end if there is none (or it is not one of this bar)
+            int index = sMoveMarker ? mButtons.indexOf(sMoveMarker) : -1;
+            if (index < 0)
+                index = count();
+            mAnchor->add(widget, index);
 
-            int index = 0;
-            for (DockButton* button : mButtons)
-            {
-                if (button == sMoveMarker)
-                {
-                    mAnchor->add(widget, index);
-                    return;
-                }
-                index++;
-            }
+            if (sDragWasOpen)
+                widget->open();
         }
     }
 

@@ -124,6 +124,12 @@ namespace hal
                     settings3->put_AreBrowserAcceleratorKeysEnabled(FALSE);
             }
 
+            // Without this the web view is a drop target for everything, including the dock buttons of HAL: a button
+            // released over the editor was reported as moved although nothing had taken it.
+            ComPtr<ICoreWebView2Controller4> controller4;
+            if (SUCCEEDED(controller.As(&controller4)))
+                controller4->put_AllowExternalDrop(FALSE);
+
             ComPtr<ICoreWebView2Controller2> controller2;
             if (SUCCEEDED(controller.As(&controller2)))
             {

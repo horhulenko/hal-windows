@@ -507,6 +507,7 @@ namespace hal
         QMenu* mMenuFile;
         QMenu* mMenuEdit;
         QMenu* mMenuMacro;
+        QMenu* mMenuView;
         QMenu* mMenuUtilities;
         QMenu* mMenuPlugins;
         QMenu* mMenuHelp;

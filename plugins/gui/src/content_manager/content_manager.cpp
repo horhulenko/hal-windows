@@ -130,6 +130,7 @@ namespace hal
 
     void ContentManager::deleteContent()
     {
+        mDefaultPlacements.clear();
         auto it = ExternalContent::instance()->openWidgets.begin();
         while (it != ExternalContent::instance()->openWidgets.end())
         {
@@ -215,6 +216,11 @@ namespace hal
             contentPlaceList.append({cw, rightIndex++, ContentLayout::Position::Right, true});
         }
 
+        // remembered before the saved layout of the user is applied, "Reset panel layout" goes back to it
+        mDefaultPlacements.clear();
+        for (const ContentWidgetPlacement& cwp : contentPlaceList)
+            mDefaultPlacements.append({cwp.widget, cwp.index, cwp.anchorPos, cwp.visible});
+
         for (ContentWidgetPlacement& cwp : contentPlaceList)
         {
             ContentWidgetPlacement settingPlacement = SettingsManager::instance()->widgetPlacement(cwp.widget);
@@ -295,9 +301,53 @@ namespace hal
         mMainWindow->layoutArea()->restoreSplitter();
     }
 
+    QList<ContentWidget*> ContentManager::panels() const
+    {
+        QList<ContentWidget*> retval;
+        for (const DefaultPlacement& dp : mDefaultPlacements)
+            if (dp.widget)
+                retval.append(dp.widget);
+        return retval;
+    }
+
+    void ContentManager::resetLayout()
+    {
+        // take every panel out of the layout, then add them in the order of the default layout
+        QList<DefaultPlacement> pending;
+        for (const DefaultPlacement& dp : mDefaultPlacements)
+        {
+            if (!dp.widget)
+                continue;    // panel of a plugin that was unloaded
+            if (dp.widget->detachedFrame())
+                dp.widget->reattach();
+            dp.widget->remove();
+            pending.append(dp);
+        }
+
+        int placeIndex = 0;
+        while (!pending.isEmpty())
+        {
+            auto it = pending.begin();
+            while (it != pending.end())
+            {
+                if (it->index <= placeIndex)
+                {
+                    mMainWindow->addContent(it->widget, it->index, it->anchorPos);
+                    if (it->visible)
+                        it->widget->open();
+                    it = pending.erase(it);
+                }
+                else
+                    ++it;
+            }
+            ++placeIndex;
+        }
+    }
+
     void ContentManager::addExternalWidget(ContentFactory* factory)
     {
         ContentWidget* cw = factory->contentFactory();
+        mDefaultPlacements.append({cw, 1, ContentLayout::Position::Right, true});
         mMainWindow->addContent(cw, 1, ContentLayout::Position::Right);
         cw->open();
         cw->restoreFromProject();

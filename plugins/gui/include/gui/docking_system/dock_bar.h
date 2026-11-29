@@ -293,5 +293,11 @@ namespace hal
         static int sEndDropRange;
         static int sDropSpacing;
         static DockButton* sMoveMarker;
+
+        /// True once a dock bar has taken the dragged widget. The result of the drag itself cannot be trusted: other
+        /// drop targets (the embedded code editor, other applications) may report a move without placing the widget.
+        static bool sDropHandled;
+        /// Whether the dragged widget was open when the drag started, it is opened again where it lands.
+        static bool sDragWasOpen;
     };
 }

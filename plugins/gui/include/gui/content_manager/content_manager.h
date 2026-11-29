@@ -31,6 +31,8 @@
 #include <QObject>
 #include <QStringList>
 #include <QMap>
+#include <QPointer>
+#include <QList>
 
 #include "gui/gui_utils/special_log_content_manager.h"
 #include "gui/content_widget/content_widget.h"
@@ -197,7 +199,28 @@ namespace hal
         static SettingsItemKeybind* sSettingDeleteItem;
         void addExternalWidget(ContentFactory* factory);
 
+        /**
+         * The panels of the open project in the order of their default layout.
+         */
+        QList<ContentWidget*> panels() const;
+
+        /**
+         * Puts every panel back to its default place and opens the panels that are open by default.
+         * Undoes every rearrangement by drag and drop, closed and detached panels.
+         */
+        void resetLayout();
+
     private:
+        /** Where a panel belongs by default. */
+        struct DefaultPlacement
+        {
+            QPointer<ContentWidget> widget;
+            int index;
+            ContentLayout::Position anchorPos;
+            bool visible;
+        };
+        QList<DefaultPlacement> mDefaultPlacements;
+
         MainWindow* mMainWindow;
         QString mWindowTitle;
 

@@ -51,6 +51,17 @@ namespace hal
         widget->setupToolbar(mLeftToolbar);
         mRightToolbar->addAction(action);
 
+        if (attached)
+        {
+            // closes the panel, its button in the dock bar stays and opens it again
+            QAction* closeAction = new QAction(this);
+            closeAction->setText("Close");
+            closeAction->setToolTip("Close this panel (its button in the side bar opens it again)");
+            closeAction->setIcon(gui_utility::getStyledSvgIcon("", ":/icons/cross"));
+            connect(closeAction, &QAction::triggered, this, [this]() { mWidget->close(); });
+            mRightToolbar->addAction(closeAction);
+        }
+
         widget->ensureShortcuts();
 
         setLayout(mVerticalLayout);
