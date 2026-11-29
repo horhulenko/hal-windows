@@ -268,8 +268,7 @@ void QGVScene::loadLayout(const QString &text, QGVInteraction *interact)
     for (QGVEdge* iedge : mEdges)
         iedge->setEndpoints(nodeHash, mAttachedEdges);
 
-    // room around the graph, so that it does not stick to the edge of the view
-    setSceneRect(itemsBoundingRect().adjusted(-80, -80, 80, 80));
+    updateCanvasRect();
     update();
 /*
     for (QGraphicsView* view : views()) {
@@ -298,7 +297,7 @@ void QGVScene::relayout()
     for (QGVEdge* edge : mEdges)
         edge->updateLayout();
 
-    setSceneRect(itemsBoundingRect().adjusted(-80, -80, 80, 80));
+    updateCanvasRect();
     update();
 }
 
@@ -352,6 +351,15 @@ void QGVScene::hoverLeaveEdges()
 {
     mFocusNode = nullptr;
     refreshEmphasis();
+}
+
+void QGVScene::updateCanvasRect()
+{
+    // The canvas is much larger than the graph. A view moves by scrolling within the scene rectangle: with a tight
+    // rectangle a graph that fits into the view (a large or detached window, or zoomed out) could not be dragged at all.
+    const QRectF graph = itemsBoundingRect();
+    const qreal margin = 4000 + 4 * qMax(graph.width(), graph.height());
+    setSceneRect(graph.adjusted(-margin, -margin, margin, margin));
 }
 
 QRectF QGVScene::graphRect() const

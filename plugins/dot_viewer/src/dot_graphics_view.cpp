@@ -18,6 +18,10 @@ namespace hal {
         setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
         setResizeAnchor(QGraphicsView::AnchorViewCenter);
         setFrameShape(QFrame::NoFrame);
+        // the canvas is moved by dragging it; scroll bars over a canvas that is many times larger than the graph would
+        // only be two tiny handles
+        setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     }
 
     void DotGraphicsView::fitGraph()

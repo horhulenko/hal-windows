@@ -211,6 +211,7 @@ private:
     bool mHasEmphasis;
     QSet<const QGVNode*> mEmphasizedNodes;
     void refreshEmphasis();
+    void updateCanvasRect();
     void applyLayoutDefaults();
 
     bool _drawGrid;
