@@ -53,6 +53,40 @@ void QGVEdge::setEndpoints(const QHash<void *, QGVNode *> &nodeHash, QMultiMap<Q
     auto agTail = _edge->endpoint(false);
     if (agTail) _tail_node = nodeHash.value(agTail, nullptr);
     attachedEdges.insert(_tail_node, this);
+
+    if (_head_node && _head_node == _tail_node)
+        applySelfLoop();
+}
+
+void QGVEdge::applySelfLoop()
+{
+    prepareGeometryChange();
+
+    // the outline of the node in scene coordinates (its bounding rectangle has a margin of 2 for the pen)
+    const QRectF box    = _head_node->sceneBoundingRect().adjusted(2, 2, -2, -2);
+    const qreal right   = box.right();
+    const qreal middle  = box.center().y();
+    const qreal spread  = qMin<qreal>(box.height() * 0.24, 9.0);       // distance of the two ends from the middle
+    const qreal reach   = qBound<qreal>(12.0, box.height() * 0.45, 18.0);    // how far the loop goes to the right
+    const qreal arrow   = 7.0;
+
+    // leaves the node above the middle, swings out to the right and comes back below the middle, into the arrow head
+    const QPointF start(right, middle - spread);
+    const QPointF tip(right, middle + spread);
+    const QPointF c1(right + reach * 1.35, start.y() - reach * 0.9);
+    const QPointF c2(right + reach * 1.35, tip.y() + reach * 0.9);
+
+    QLineF incoming(c2, tip);
+    incoming.setLength(incoming.length() - arrow);
+    const QPointF base = incoming.p2();
+
+    QPainterPath loop;
+    loop.moveTo(start);
+    loop.cubicTo(c1, c2, base);
+    _path = loop;
+
+    _tail_arrow = QPolygonF();
+    _head_arrow = toArrow(QLineF(base, tip));
 }
 
 QGVNode* QGVEdge::headNode() const
@@ -261,6 +295,10 @@ void QGVEdge::updateLayout()
     }
 
     setToolTip(getAttribute("tooltip"));
+
+    // the nodes are known once the edge has been connected (not yet on the first layout, see setEndpoints)
+    if (_head_node && _head_node == _tail_node)
+        applySelfLoop();
 }
 
 QPolygonF QGVEdge::toArrow(const QLineF &line) const

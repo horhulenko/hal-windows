@@ -70,6 +70,13 @@ private:
 
     void paintText(QPainter* painter);
 
+    /**
+     * Replaces the path of an edge that leaves and enters the same node by a compact loop at the right side of the
+     * node. Graphviz routes such an edge from the center of the node and back, which leaves lines along the outline
+     * of a wide node once the part inside the node is cut off.
+     */
+    void applySelfLoop();
+
     friend class QGVScene;
     //friend class QGVSubGraph;
 
