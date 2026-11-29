@@ -4,7 +4,7 @@ if(PL_DOT_VIEWER OR BUILD_ALL_PLUGINS)
 
     # Dependencies
     find_package(Graphviz REQUIRED)
-    find_package(Qt6 REQUIRED COMPONENTS Core Widgets)
+    find_package(Qt6 REQUIRED COMPONENTS Core Widgets Svg)
 
     add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/deps/QGVCore)
 
@@ -39,6 +39,7 @@ if(PL_DOT_VIEWER OR BUILD_ALL_PLUGINS)
     target_link_libraries(dot_viewer PRIVATE
         Qt6::Core
         Qt6::Widgets
+        Qt6::Svg
         ${LIBGVC_LIBRARIES}
         ${LIBCGRAPH_LIBRARIES}
         gui

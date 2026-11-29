@@ -6,6 +6,10 @@
 #include "QGVCore/QGVNode.h"
 #include "QGVCore/QGVEdge.h"
 #include <QMenu>
+#include <QInputDialog>
+#include <QLineEdit>
+#include "gui/toast/toast.h"
+#include "gui/user_action/action_rename_object.h"
 
 namespace hal {
     DataflowInteractionRegistration DataflowInteractionRegistration::sRegistration;
@@ -26,6 +30,8 @@ namespace hal {
         connect(gSelectionRelay, &SelectionRelay::selectionChanged, this, &DataflowInteraction::handleHALSelectionChanged);
         connect(gNetlistRelay, &NetlistRelay::moduleNameChanged, this, &DataflowInteraction::handleHALModuleNameChanged);
         connect(parent, &QGVScene::edgeContextMenu, this, &DataflowInteraction::handleEdgeContextMenu);
+        connect(parent, &QGVScene::nodeContextMenu, this, &DataflowInteraction::handleNodeContextMenu);
+        connect(parent, &QGVScene::nodeDoubleClick, this, &DataflowInteraction::renameModuleOfNode);
         connect(parent, &QGraphicsScene::selectionChanged, this, &DataflowInteraction::handleQGVSelectionChanged);
     }
 
@@ -48,6 +54,7 @@ namespace hal {
                 {
                     mModuleHash[m->get_id()] = node;
                     mNodeHash[node] = m->get_id();
+                    mFileLabel[node] = node->label();
                 }
             }
         }
@@ -86,6 +93,19 @@ namespace hal {
         mDisableHandler = false;
     }
 
+    QString DataflowInteraction::labelFor(QGVNode* node, const QString& moduleName) const
+    {
+        const QString fileLabel = mFileLabel.value(node);
+        // the name DANA gave the module says nothing the label of the file does not say already
+        if (moduleName.isEmpty() || QRegularExpression("^DANA_module_\\d+$").match(moduleName).hasMatch())
+            return fileLabel;
+
+        // In a DOT label a backslash starts an escape sequence, "\\n" is the line break between the two lines.
+        QString name = moduleName;
+        name.replace("\\", "\\\\");
+        return fileLabel.isEmpty() ? name : name + "\\n" + fileLabel;
+    }
+
     void DataflowInteraction::handleHALModuleNameChanged(Module* m)
     {
         if (!mScene) return;
@@ -95,10 +115,51 @@ namespace hal {
         QGVNode* node = mModuleHash.value(modId, nullptr);
         if (node)
         {
-            node->setLabel(modName);
-            node->update();
+            node->setLabel(labelFor(node, modName));
+            // the box has to fit the new label, which moves its neighbors as well
+            mScene->relayout();
         }
         mDisableHandler = false;
+    }
+
+    void DataflowInteraction::handleNodeContextMenu(QGVNode* node)
+    {
+        if (!node) return;
+        const u32 moduleId = mNodeHash.value(node, 0);
+        Module* module     = moduleId ? gNetlist->get_module_by_id(moduleId) : nullptr;
+
+        QMenu menu;
+        QAction* rename = menu.addAction(module ? QString("Rename module '%1'...").arg(QString::fromStdString(module->get_name())) : QString("No module is linked to this node"));
+        rename->setEnabled(module != nullptr);
+        if (menu.exec(QCursor::pos()) == rename && module)
+            renameModuleOfNode(node);
+    }
+
+    void DataflowInteraction::renameModuleOfNode(QGVNode* node)
+    {
+        if (!node) return;
+        const u32 moduleId = mNodeHash.value(node, 0);
+        Module* module     = moduleId ? gNetlist->get_module_by_id(moduleId) : nullptr;
+        if (!module)
+        {
+            // the link is made when the graph is loaded, to the module DANA_module_<id of the group>
+            toast::info("No module to rename", "This node is not linked to a module. Let DANA create its modules, then load the graph again.");
+            return;
+        }
+
+        const QString oldName = QString::fromStdString(module->get_name());
+        bool confirmed        = false;
+        const QString newName = QInputDialog::getText(mScene->views().isEmpty() ? nullptr : mScene->views().first(), "Rename module",
+                                                      QString("New name of the module of %1:").arg(mFileLabel.value(node, node->label())), QLineEdit::Normal, oldName, &confirmed)
+                                    .trimmed();
+        if (!confirmed || newName.isEmpty() || newName == oldName)
+            return;
+
+        // through the user action, so that the renaming can be undone and is recorded like one made in the module tree;
+        // the node gets its new label when the netlist reports the new name
+        ActionRenameObject* action = new ActionRenameObject(newName);
+        action->setObject(UserActionObject(moduleId, UserActionObjectType::Module));
+        action->exec();
     }
 
     void DataflowInteraction::handleHALSelectionChanged(void* sender)

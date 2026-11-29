@@ -69,7 +69,7 @@ void QGVInteraction::disableHandler()
 }
 
 QGVScene::QGVScene(QObject *parent)
-    : QGraphicsScene(parent), mFocusNode(nullptr), mHasEmphasis(false), _drawGrid(true)
+    : QGraphicsScene(parent), mFocusNode(nullptr), mCosmeticEdges(true), mPaintBackground(true), mHasEmphasis(false), _drawGrid(true)
 {
     connect(this, &QGraphicsScene::selectionChanged, this, [this]() { refreshEmphasis(); });
 #ifdef HAS_AGDISC_MEM
@@ -280,6 +280,28 @@ void QGVScene::loadLayout(const QString &text, QGVInteraction *interact)
 */
 }
 
+void QGVScene::relayout()
+{
+    if (!_graph->graph() || mNodes.isEmpty())
+        return;
+
+    gvFreeLayout(_context->context(), _graph->graph());
+    if (gvLayout(_context->context(), _graph->graph(), "dot") != 0)
+    {
+        const char* err = aglasterr();
+        qWarning() << "Layout render error <" << (err ? err : "") << ">";
+        return;
+    }
+
+    for (QGVNode* node : mNodes)
+        node->updateLayout();
+    for (QGVEdge* edge : mEdges)
+        edge->updateLayout();
+
+    setSceneRect(itemsBoundingRect().adjusted(-80, -80, 80, 80));
+    update();
+}
+
 void QGVScene::applyLayout()
 {
     if(gvLayout(_context->context(), _graph->graph(), "dot") != 0)
@@ -330,6 +352,26 @@ void QGVScene::hoverLeaveEdges()
 {
     mFocusNode = nullptr;
     refreshEmphasis();
+}
+
+QRectF QGVScene::graphRect() const
+{
+    return itemsBoundingRect().adjusted(-24, -24, 24, 24);
+}
+
+void QGVScene::paintGraph(QPainter* painter, const QRectF& target, bool background)
+{
+    const bool grid = _drawGrid;
+    _drawGrid        = false;
+    mCosmeticEdges   = false;
+    mPaintBackground = background;
+
+    painter->setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing | QPainter::SmoothPixmapTransform);
+    render(painter, target, graphRect(), Qt::KeepAspectRatio);
+
+    mPaintBackground = true;
+    mCosmeticEdges   = true;
+    _drawGrid        = grid;
 }
 
 bool QGVScene::isEmphasized(const QGVNode* node) const
@@ -466,7 +508,8 @@ void QGVScene::toggleDrawGrid()
 void QGVScene::drawBackground(QPainter * painter, const QRectF & rect)
 {
     const QGVStyle::Palette& pal = QGVStyle::instance()->palette();
-    painter->fillRect(rect, pal.background);
+    if (mPaintBackground)
+        painter->fillRect(rect, pal.background);
 
     if (!_drawGrid)
         return;

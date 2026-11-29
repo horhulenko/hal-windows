@@ -165,6 +165,17 @@ namespace hal
 
         QAction* mFitAction;
 
+        QAction* mExportAction;
+
+        /** Offers the export formats. */
+        void handleExport();
+
+        /** Writes the graph as it is shown into a scalable vector graphic. */
+        void exportSvg();
+
+        /** Asks for the size and the destination (file or clipboard), then renders the graph into a picture. */
+        void exportPng();
+
         /** Hands the colors and the font of the HAL theme to the viewer and gives the toolbar icons their color. */
         void applyTheme();
 

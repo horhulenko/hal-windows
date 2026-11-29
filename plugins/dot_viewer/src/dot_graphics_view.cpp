@@ -40,9 +40,78 @@ namespace hal {
 
     void DotGraphicsView::wheelEvent(QWheelEvent* event)
     {
+        // whoever scrolls the graph works with it: the zoom keys go to the view from now on
+        if (!hasFocus())
+            setFocus(Qt::MouseFocusReason);
+
         qreal scaleFactor = qPow(2.0, event->angleDelta().y() / 240.0); //How fast we zoom
         scaleWithinLimits(scaleFactor);
+        event->accept();
+    }
 
+    void DotGraphicsView::setZoomKeys(const QKeySequence& zoomIn, const QKeySequence& zoomOut)
+    {
+        mZoomInKeys  = zoomIn;
+        mZoomOutKeys = zoomOut;
+    }
+
+    int DotGraphicsView::zoomCommand(const QKeyEvent* event) const
+    {
+        const QKeySequence pressed(event->keyCombination());
+        if (!mZoomInKeys.isEmpty() && pressed == mZoomInKeys)
+            return 1;
+        if (!mZoomOutKeys.isEmpty() && pressed == mZoomOutKeys)
+            return -1;
+
+        // the usual keys work as well, whatever is configured: Ctrl with plus (also the key it shares with "="), minus, 0
+        if (event->modifiers() & Qt::ControlModifier)
+        {
+            switch (event->key())
+            {
+                case Qt::Key_Plus:
+                case Qt::Key_Equal:
+                    return 1;
+                case Qt::Key_Minus:
+                case Qt::Key_Underscore:
+                    return -1;
+                case Qt::Key_0:
+                    return 2;
+                default:
+                    break;
+            }
+        }
+        return 0;
+    }
+
+    bool DotGraphicsView::event(QEvent* event)
+    {
+        // claiming the key here keeps Qt from treating it as a window-wide shortcut, it arrives in keyPressEvent instead
+        if (event->type() == QEvent::ShortcutOverride && zoomCommand(static_cast<QKeyEvent*>(event)) != 0)
+        {
+            event->accept();
+            return true;
+        }
+        return QGraphicsView::event(event);
+    }
+
+    void DotGraphicsView::keyPressEvent(QKeyEvent* event)
+    {
+        switch (zoomCommand(event))
+        {
+            case 1:
+                handleZoomInShortcut();
+                break;
+            case -1:
+                handleZoomOutShortcut();
+                break;
+            case 2:
+                fitGraph();
+                break;
+            default:
+                QGraphicsView::keyPressEvent(event);
+                return;
+        }
+        event->accept();
     }
 
     void DotGraphicsView::handleZoomInShortcut()

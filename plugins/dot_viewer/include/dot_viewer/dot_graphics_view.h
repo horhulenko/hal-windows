@@ -28,6 +28,8 @@
 
 #include <QGraphicsView>
 #include <QWheelEvent>
+#include <QKeyEvent>
+#include <QKeySequence>
 #include <QMouseEvent>
 
 namespace hal
@@ -62,6 +64,13 @@ namespace hal
          */
         void fitGraph();
 
+        /**
+         * Sets the key sequences that zoom in and out while the view has the keyboard focus. The view handles them
+         * itself: as window-wide shortcuts they would clash with the same keys of the netlist graph view, and Qt
+         * triggers neither of two shortcuts that match.
+         */
+        void setZoomKeys(const QKeySequence& zoomIn, const QKeySequence& zoomOut);
+
     protected:
         /**
          * Zoom the graph in or out when the mouse wheel is turned while the pan modifier is not held.
@@ -88,11 +97,21 @@ namespace hal
 
         void mouseDoubleClickEvent(QMouseEvent* event) override;
 
+        bool event(QEvent* event) override;
+
+        void keyPressEvent(QKeyEvent* event) override;
+
     private:
         /** The cursor position at which the current panning operation started. */
         QPoint mMovePosition;
 
         bool mPanning;
+
+        QKeySequence mZoomInKeys;
+        QKeySequence mZoomOutKeys;
+
+        /// What a key press means for the view: 1 zoom in, -1 zoom out, 2 show the whole graph, 0 nothing.
+        int zoomCommand(const QKeyEvent* event) const;
 
         /** The keyboard modifier that has to be held to pan the graph instead of zooming it. */
         Qt::KeyboardModifier mPanModifier;

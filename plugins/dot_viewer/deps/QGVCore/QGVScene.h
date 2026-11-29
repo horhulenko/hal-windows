@@ -139,10 +139,34 @@ public:
      * Emphasis: the node under the mouse and the selected nodes are emphasized together with their edges and
      * neighbors, the rest of the graph is dimmed. That is what makes a dense graph readable.
      */
+    /**
+     * The rectangle of the graph with a small margin, in scene coordinates.
+     */
+    QRectF graphRect() const;
+
+    /**
+     * Paints the whole graph for an export: without the background grid and with lines that scale with the picture
+     * (on screen they keep one pixel at every zoom level, which would make them hairlines in a large picture).
+     *
+     * @param painter - Paints into the picture.
+     * @param target - Where in the picture the graph goes.
+     * @param background - Whether the canvas color is painted behind the graph.
+     */
+    void paintGraph(QPainter* painter, const QRectF& target, bool background = true);
+
+    /** Whether edges are drawn with lines of constant screen width. Off while a picture is exported. */
+    bool cosmeticEdges() const { return mCosmeticEdges; }
+
     QGVNode* focusNode() const { return mFocusNode; }
     bool hasEmphasis() const { return mHasEmphasis; }
     bool isEmphasized(const QGVNode* node) const;
     void applyLayout();
+
+    /**
+     * Computes the layout of the loaded graph again and moves the items to their new places. To be called after
+     * something that changes the size of a node, e.g. a new label.
+     */
+    void relayout();
     void clear();
 
 
@@ -182,6 +206,8 @@ private:
     void hoverLeaveEdges();
 
     QGVNode* mFocusNode;
+    bool mCosmeticEdges;
+    bool mPaintBackground;
     bool mHasEmphasis;
     QSet<const QGVNode*> mEmphasizedNodes;
     void refreshEmphasis();

@@ -29,6 +29,7 @@
 #include "QGVCore/QGVScene.h"
 #include "hal_core/defines.h"
 #include <QHash>
+#include <QString>
 
 namespace hal {
     class Module;
@@ -87,6 +88,21 @@ namespace hal {
          */
         void handleEdgeContextMenu(QGVEdge* edge);
 
+        /**
+         * Show the context menu of the given node, which offers to rename the module the node stands for.
+         *
+         * @param[in] node - The node that was right-clicked.
+         */
+        void handleNodeContextMenu(QGVNode* node);
+
+        /**
+         * Ask for a new name of the module the given node stands for and rename it. Does nothing but tell the user
+         * if no module is linked to the node.
+         *
+         * @param[in] node - The node, e.g. one that was double-clicked.
+         */
+        void renameModuleOfNode(QGVNode* node);
+
     private:
         /** A map from each module to the graph node that represents it. */
         QHash<u32, QGVNode*> mModuleHash;
@@ -94,8 +110,14 @@ namespace hal {
         /** A map from each graph node to the module that it represents. */
         QHash<QGVNode*, u32> mNodeHash;
 
+        /** The label each node has in the file, e.g. "128 bit (id 39)". A renamed module is shown above it. */
+        QHash<QGVNode*, QString> mFileLabel;
+
         /** The scene that holds the displayed graph. */
         QGVScene* mScene;
+
+        /** The label of a node: the name of its module, if it has one of its own, above the label of the file. */
+        QString labelFor(QGVNode* node, const QString& moduleName) const;
     };
 
     /**

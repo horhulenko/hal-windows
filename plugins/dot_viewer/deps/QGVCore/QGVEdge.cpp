@@ -173,10 +173,11 @@ void QGVEdge::paint(QPainter * painter, const QStyleOptionGraphicsItem *, QWidge
     painter->setRenderHint(QPainter::Antialiasing, true);
     painter->setRenderHint(QPainter::TextAntialiasing, true);
 
-    // cosmetic: the line keeps its width on screen at every zoom level
+    // cosmetic: the line keeps its width on screen at every zoom level (not in an exported picture, where it scales)
+    const bool cosmetic = _scene->cosmeticEdges();
     QPen tpen(_pen);
     tpen.setColor(color);
-    tpen.setCosmetic(true);
+    tpen.setCosmetic(cosmetic);
     tpen.setWidthF(emphasized ? 1.8 : 1.0);
     tpen.setCapStyle(Qt::RoundCap);
     tpen.setJoinStyle(Qt::RoundJoin);
@@ -185,7 +186,7 @@ void QGVEdge::paint(QPainter * painter, const QStyleOptionGraphicsItem *, QWidge
     painter->drawPath(_path);
 
     QPen arrowPen(color);
-    arrowPen.setCosmetic(true);
+    arrowPen.setCosmetic(cosmetic);
     arrowPen.setWidthF(1.0);
     arrowPen.setJoinStyle(Qt::RoundJoin);
     painter->setPen(arrowPen);
@@ -229,6 +230,8 @@ void QGVEdge::updateLayout()
 
 
     //Edge arrows
+    _head_arrow = QPolygonF();
+    _tail_arrow = QPolygonF();
     if((spl->list != 0) && (spl->list->size%3 == 1))
     {
         if(spl->list->sflag)
