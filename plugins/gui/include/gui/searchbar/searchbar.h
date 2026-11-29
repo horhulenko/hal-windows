@@ -25,6 +25,8 @@
 
 #pragma once
 
+#include "gui/gui_export.h"
+
 #include "gui/searchbar/searchoptions.h"
 #include <QFrame>
 
@@ -44,7 +46,7 @@ namespace hal
      * the searchbar changes, a signal textEdited is emitted. Other objects that use the input of the Searchbar may
      * want to connect to this signal to update their respective view.
      */
-    class Searchbar : public QFrame
+    class GUI_GLOBAL_API Searchbar : public QFrame
     {
         Q_OBJECT
         Q_PROPERTY(QString searchIcon READ searchIcon WRITE setSearchIcon)

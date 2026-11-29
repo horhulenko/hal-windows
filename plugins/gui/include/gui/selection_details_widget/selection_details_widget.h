@@ -25,6 +25,8 @@
 
 #pragma once
 
+#include "gui/gui_export.h"
+
 #include "gui/content_widget/content_widget.h"
 #include "gui/module_model/module_model.h"
 #include "gui/selection_details_widget/tree_navigation/selection_tree_proxy.h"
@@ -57,7 +59,7 @@ namespace hal
      * from the complete selection (via a stackedwidget containing the specific-details-widgets). This class manages
      * which specific widget to display and provides usefull actions such as adding the current selection to a grouping.
      */
-    class SelectionDetailsWidget : public ContentWidget
+    class GUI_GLOBAL_API SelectionDetailsWidget : public ContentWidget
     {
         Q_OBJECT
         Q_PROPERTY(QString disabledIconStyle READ disabledIconStyle WRITE setDisabledIconStyle)

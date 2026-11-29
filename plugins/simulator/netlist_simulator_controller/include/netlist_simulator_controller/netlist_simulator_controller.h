@@ -25,6 +25,8 @@
 
 #pragma once
 
+#include "netlist_simulator_controller/nsc_export.h"
+
 #include "hal_core/defines.h"
 #include "hal_core/netlist/gate.h"
 #include "hal_core/netlist/module.h"
@@ -58,7 +60,7 @@ class Netlist;
  *
  * @ingroup netlist_writer
  */
-class NETLIST_API NetlistSimulatorController : public QObject {
+class NSC_API NetlistSimulatorController : public QObject {
     Q_OBJECT
 
 public:
@@ -565,7 +567,7 @@ private:
 /**
  * Keeps track of all simulation controllers that currently exist, indexed by their ID.
  */
-class NetlistSimulatorControllerMap : public QObject {
+class NSC_API NetlistSimulatorControllerMap : public QObject {
     Q_OBJECT
 
     QMap<u32, NetlistSimulatorController*> mMap;

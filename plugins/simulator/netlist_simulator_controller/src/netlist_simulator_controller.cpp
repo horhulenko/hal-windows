@@ -41,7 +41,7 @@ namespace hal
 
         if (workdir.empty())
         {
-            QString templatePath = NetlistSimulatorControllerPlugin::sSimulationSettings->baseDirectory().isEmpty() ? QString::fromStdString(ProjectManager::instance()->get_project_directory())
+            QString templatePath = NetlistSimulatorControllerPlugin::sSimulationSettings->baseDirectory().isEmpty() ? QString::fromStdString(ProjectManager::instance()->get_project_directory().string())
                                                                                                                     : NetlistSimulatorControllerPlugin::sSimulationSettings->baseDirectory();
             if (!templatePath.isEmpty())
             {
@@ -989,7 +989,7 @@ namespace hal
                 partialNets.append(n);
             }
 
-            if (reader.importVcd(QString::fromStdString(resultFile), mWorkDir, partialNets))
+            if (reader.importVcd(QString::fromStdString(std::filesystem::path(resultFile).string()), mWorkDir, partialNets))
             {
                 mWaveDataList->updateFromSaleae();
             }

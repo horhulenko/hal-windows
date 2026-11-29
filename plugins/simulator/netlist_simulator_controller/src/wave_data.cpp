@@ -242,7 +242,7 @@ namespace hal {
                 std::filesystem::path path = mWaveDataList->saleaeDirectory().get_datafile_path(mFileIndex);
                 if (!path.empty())
                 {
-                    SaleaeInputFile sif(path);
+                    SaleaeInputFile sif(std::filesystem::path(path).string());
                     if (t0)
                     {
                         if (sif.get_file_position(t0,true) < 0)
@@ -273,7 +273,7 @@ namespace hal {
         if (!mWaveDataList || mFileIndex<0) return false;
         std::filesystem::path path = mWaveDataList->saleaeDirectory().get_datafile_path(mFileIndex);
         if (path.empty()) return false;
-        SaleaeInputFile sif(path);
+        SaleaeInputFile sif(std::filesystem::path(path).string());
         if (!sif.good()) return false;
         u64 t0 = tframe.hasUserTimeframe() ? tframe.sceneMinTime() : 0;
         u64 t1 = tframe.hasUserTimeframe() ? tframe.sceneMaxTime() : 0;

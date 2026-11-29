@@ -28,7 +28,28 @@
 #include <QDialog>
 #include <QList>
 #include <vector>
+#ifdef _WIN32
+#include <windows.h>
+
+// the calls of the POSIX dynamic loader, mapped to the Windows ones
+#ifndef RTLD_LAZY
+#define RTLD_LAZY 0
+#endif
+inline void* dlopen(const char* file, int) { return reinterpret_cast<void*>(LoadLibraryA(file)); }
+inline void* dlsym(void* handle, const char* symbol) { return reinterpret_cast<void*>(GetProcAddress(static_cast<HMODULE>(handle), symbol)); }
+inline int dlclose(void* handle) { return FreeLibrary(static_cast<HMODULE>(handle)) ? 0 : 1; }
+inline const char* dlerror()
+{
+    static thread_local char message[64];
+    DWORD code = GetLastError();
+    if (!code) return nullptr;
+    snprintf(message, sizeof(message), "Windows error %lu", static_cast<unsigned long>(code));
+    SetLastError(0);
+    return message;
+}
+#else
 #include <dlfcn.h>
+#endif
 #include <QTemporaryFile>
 #include <QCheckBox>
 #include <QMenuBar>

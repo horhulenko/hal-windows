@@ -13,5 +13,7 @@ find_package(Qt6 COMPONENTS Core REQUIRED )
 include_directories(${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/plugins/simulator/netlist-simulator-controller/include)
 
 add_executable(saleae saleae.cpp)
+# the tool uses designated initializers
+target_compile_features(saleae PRIVATE cxx_std_20)
 
 target_link_libraries(saleae netlist_simulator_controller hal::core hal::netlist)

@@ -25,6 +25,8 @@
 
 #pragma once
 
+#include "netlist_simulator_controller/nsc_export.h"
+
 #include <QMap>
 #include <QString>
 #include <QList>
@@ -168,7 +170,7 @@ namespace hal {
     /**
      * The list of all waveforms of a simulation, which also owns them and notifies the views about changes.
      */
-    class WaveDataList : public QObject, public QList<WaveData*>
+    class NSC_API WaveDataList : public QObject, public QList<WaveData*>
     {
         friend class WaveDataGroup;
         friend class WaveDataBoolean;

@@ -29,7 +29,7 @@ namespace hal {
     const char* LOGIC_EVALUATOR_GET  = "logic_evaluator_get";
     const char* LOGIC_EVALUATOR_SET  = "logic_evaluator_set";
     const char* LOGIC_EVALUATOR_CALC = "logic_evaluator_calc";
-    const char* COMPILER = "gcc";
+    const char* EVALUATOR_COMPILER = "gcc";
 
     LogicEvaluatorDialog::LogicEvaluatorDialog(const std::vector<Gate *>& gates, bool skipCompile, QWidget *parent)
         : QDialog(parent), mGates(gates), mSimulationInput(new SimulationInput), mActionCompile(nullptr), mActionIndicate(nullptr)
@@ -430,9 +430,9 @@ namespace hal {
         QProcess proc(this);
         QStringList args;
         args <<  "-shared" << "-Wall" << "-Werror" << "-fpic" << "-o" << mSharedLib.fnSharedLib << ftemp.fileName();
-        if (proc.execute(COMPILER, args) < 0)
+        if (proc.execute(EVALUATOR_COMPILER, args) < 0)
         {
-            log_warning("logic_evaluator", "Failed to run compiler '{}', cannot compile logic.", COMPILER);
+            log_warning("logic_evaluator", "Failed to run compiler '{}', cannot compile logic.", EVALUATOR_COMPILER);
             return false;
         }
         proc.waitForStarted();

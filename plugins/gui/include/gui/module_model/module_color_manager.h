@@ -25,6 +25,8 @@
 
 #pragma once
 
+#include "gui/gui_export.h"
+
 #include "hal_core/defines.h"
 #include "hal_core/netlist/project_serializer.h"
 #include <QColor>
@@ -37,7 +39,7 @@ namespace hal
      * Manages the module colors which will be assigned either by an "random" algorithm or manually by user.
      * Quotes around "random" indicate it is not random at all, it is some homemade spinning around in HSV color circle.
      */
-    class ModuleColorManager : public QObject
+    class GUI_GLOBAL_API ModuleColorManager : public QObject
     {
         Q_OBJECT
 

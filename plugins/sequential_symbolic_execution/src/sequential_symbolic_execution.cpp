@@ -11,7 +11,9 @@
 #include "z3_utils/simplification.h"
 #include "z3_utils/z3_utils.h"
 
+#ifndef _WIN32
 #include <sys/resource.h>
+#endif
 
 namespace hal
 {

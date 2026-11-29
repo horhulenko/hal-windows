@@ -155,7 +155,7 @@ namespace hal {
         beginResetModel();
         mWaveSelectionEntries.clear();
         for (auto it = entries.constBegin(); it != entries.constEnd(); ++it)
-            mWaveSelectionEntries.append(QPair(it.key(),it.value()));
+            mWaveSelectionEntries.append(qMakePair(it.key(),it.value()));
         endResetModel();
     }
 

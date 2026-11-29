@@ -260,7 +260,11 @@ int main(int argc, char *argv[]) {
                     std::array<char, 128> buffer;
                     std::string result;
 
+                    #ifdef _WIN32
+                    FILE* pipe = _popen(run_command.c_str(), "r");
+#else
                     FILE* pipe = popen(run_command.c_str(), "r");
+#endif
                     if (!pipe)
                     {
                         return ERR("unable to generate Boolean influence: error during execution of compiled boolean program");
@@ -270,7 +274,11 @@ int main(int argc, char *argv[]) {
                         result += buffer.data();
                     }
 
+#ifdef _WIN32
+                    _pclose(pipe);
+#else
                     pclose(pipe);
+#endif
 
                     const u32 count            = std::stoi(result);
                     const u32 real_evaluations = deterministic ? (1 << input_vars.size()) : num_evaluations;

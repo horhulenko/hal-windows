@@ -25,6 +25,8 @@
 
 #pragma once
 
+#include "gui/gui_export.h"
+
 #include "hal_core/defines.h"
 #include "gui/gui_utils/sort.h"
 #include "hal_core/netlist/module.h"
@@ -50,7 +52,7 @@ namespace hal
      * May contain a single netlist element multiple times.
      * See populateTree() for more information.
      */
-    class ModuleModel : public BaseTreeModel
+    class GUI_GLOBAL_API ModuleModel : public BaseTreeModel
     {
         friend class ModuleItem;
         Q_OBJECT

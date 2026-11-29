@@ -25,6 +25,8 @@
 
 #pragma once
 
+#include "netlist_simulator_controller/nsc_export.h"
+
 #include "hal_core/defines.h"
 #include "hal_core/plugin_system/plugin_interface_base.h"
 #include "hal_core/plugin_system/gui_extension_interface.h"
@@ -148,7 +150,7 @@ namespace hal
         /**
          * Pointer to simulation controller settings. Use sync() to persist settings.
          */
-        static SimulationSettings* sSimulationSettings;
-        static SimulatorSerializer* sSimulatorSerializer;
+        static NSC_API SimulationSettings* sSimulationSettings;
+        static NSC_API SimulatorSerializer* sSimulatorSerializer;
     };
 }    // namespace hal

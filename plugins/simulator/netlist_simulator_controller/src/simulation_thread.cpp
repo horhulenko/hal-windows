@@ -10,7 +10,7 @@ namespace hal {
 
     SimulationThread::SimulationThread(NetlistSimulatorController* controller, const SimulationInput* simInput, SimulationEngineEventDriven *engine)
         : QThread(controller), mSimulationInput(simInput), mEngine(engine), mLogChannel(controller->get_name()), mSimulTime(0),
-          mSaleaeDirectoryFilename(controller->get_saleae_directory_filename())
+          mSaleaeDirectoryFilename(controller->get_saleae_directory_filename().string())
     {
         connect(this, &SimulationThread::threadFinished, controller, &NetlistSimulatorController::handleRunFinished);
     }

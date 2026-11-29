@@ -115,7 +115,7 @@ namespace hal
                 }
                 for (const auto& entry : std::filesystem::directory_iterator(model_path))
                 {
-                    std::string file = entry.path().filename();
+                    std::string file = entry.path().filename().string();
 
                     if (entry.path().extension() != ".v")
                     {

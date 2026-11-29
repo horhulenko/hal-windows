@@ -72,7 +72,7 @@ namespace hal
         NetlistSimulatorControllerPlugin* ctrlPlug = static_cast<NetlistSimulatorControllerPlugin*>(plugin_manager::get_plugin_instance("netlist_simulator_controller"));
         if (!ctrlPlug) return retval;
         if (mProjDir.isEmpty())
-            mProjDir = QDir(QString::fromStdString(pm->get_project_directory()));
+            mProjDir = QDir(QString::fromStdString(pm->get_project_directory().string()));
 
 
         QFile simFile(mProjDir.absoluteFilePath(QString::fromStdString(relname)));
@@ -177,7 +177,7 @@ namespace hal
         mGuiExtensions = new GuiExtensionSimulator(this);
         LogManager::get_instance()->add_channel("simulation_plugin", {LogManager::create_stdout_sink(), LogManager::create_file_sink(), LogManager::create_gui_sink()}, "info");
         QResource::registerResource("simulator_resources.rcc");
-        QDir userConfigDir(QString::fromStdString(utils::get_user_config_directory()));
+        QDir userConfigDir(QString::fromStdString(utils::get_user_config_directory().string()));
         sSimulationSettings = new SimulationSettings(userConfigDir.absoluteFilePath("simulationsettings.ini"));
         sSimulatorSerializer = new SimulatorSerializer;
     }

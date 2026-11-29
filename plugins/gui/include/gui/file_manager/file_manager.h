@@ -25,6 +25,8 @@
 
 #pragma once
 
+#include "gui/gui_export.h"
+
 #include "hal_core/utilities/program_arguments.h"
 
 #include <QObject>
@@ -45,7 +47,7 @@ namespace hal
      * The FileManager handles the status and information of the currently opened netlist file
      * including whether a file is opened or not. This class is implemented with a singleton pattern.
      */
-    class FileManager : public QObject
+    class GUI_GLOBAL_API FileManager : public QObject
     {
         Q_OBJECT
 

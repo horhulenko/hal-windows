@@ -38,8 +38,8 @@ namespace hal
 
     namespace module_identification
     {
-        class Configuration;
-        class Result;
+        struct Configuration;
+        struct Result;
 
         /**
          * @brief Perform a full run of the module identification process on the given netlist with the provided configuration.

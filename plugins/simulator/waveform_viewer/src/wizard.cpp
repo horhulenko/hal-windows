@@ -22,7 +22,7 @@ namespace hal {
     {
         setWindowTitle("Simulation Wizard");
 
-        SaleaeDirectory sd(mController->get_saleae_directory_filename());
+        SaleaeDirectory sd(mController->get_saleae_directory_filename().string());
         sd.clearAll();
         controller->reset();
 
@@ -641,7 +641,7 @@ namespace hal {
             return;
         }
 
-        SaleaeDirectory sd(mController->get_saleae_directory_filename(),false);
+        SaleaeDirectory sd(mController->get_saleae_directory_filename().string(),false);
         sd.clearAll();
 
         if (filename.toLower().endsWith(".vcd"))

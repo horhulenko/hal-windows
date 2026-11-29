@@ -143,7 +143,7 @@ namespace hal {
         if (mWaveDataList->size() > mWaveItemHash->importedWires()) return true;
         if (mController)
         {
-            SaleaeDirectory sd(mController->get_saleae_directory_filename());
+            SaleaeDirectory sd(mController->get_saleae_directory_filename().string());
             if (sd.get_next_available_index() > mWaveItemHash->importedWires()) return true;
         }
         return false;
@@ -231,7 +231,7 @@ namespace hal {
         }
 
         // Which salea directory entries are not shown yet
-        SaleaeDirectory* sd = mController ? new SaleaeDirectory(mController->get_saleae_directory_filename()) : nullptr;
+        SaleaeDirectory* sd = mController ? new SaleaeDirectory(mController->get_saleae_directory_filename().string()) : nullptr;
         if (sd)
         {
             for (const SaleaeDirectory::ListEntry& sdle : sd->get_net_list())
@@ -249,7 +249,7 @@ namespace hal {
 
     void WaveWidget::addSelectedResults(const QMap<WaveSelectionEntry,int>& sel)
     {
-        SaleaeDirectory* sd = mController ? new SaleaeDirectory(mController->get_saleae_directory_filename()) : nullptr;
+        SaleaeDirectory* sd = mController ? new SaleaeDirectory(mController->get_saleae_directory_filename().string()) : nullptr;
 
         QVector<WaveData*> wavesToAdd;
         wavesToAdd.reserve(sel.size());

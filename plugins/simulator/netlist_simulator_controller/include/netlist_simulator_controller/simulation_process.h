@@ -25,6 +25,8 @@
 
 #pragma once
 
+#include "netlist_simulator_controller/nsc_export.h"
+
 #include "netlist_simulator_controller/simulation_input.h"
 #include "netlist_simulator_controller/simulation_engine.h"
 #include <QProcess>
@@ -39,7 +41,7 @@ namespace hal {
     /**
      * Receives the log output that an external simulation process produces.
      */
-    class SimulationLogReceiver : public QObject
+    class NSC_API SimulationLogReceiver : public QObject
     {
         Q_OBJECT
     public Q_SLOTS:
@@ -53,7 +55,7 @@ namespace hal {
     /**
      * Writes the log output of an external simulation process to a file.
      */
-    class SimulationProcessLog : public QObject
+    class NSC_API SimulationProcessLog : public QObject
     {
         Q_OBJECT
 

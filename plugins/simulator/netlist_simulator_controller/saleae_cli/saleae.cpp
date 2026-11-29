@@ -9,7 +9,11 @@
 #include <hal_core/utilities/log.h>
 #include <QFileInfo>
 #include <QString>
+#ifdef _WIN32
+#include <stdio.h>
+#else
 #include <sys/resource.h>
+#endif
 
 using namespace hal;
 
@@ -749,16 +753,21 @@ void saleae_export(std::string path_1, std::string path_2, std::string ids, std:
 
 
     // add new waveform, might need to increase ulimit
+    unsigned int required = wave_data_qlist.size() + 256;
+#ifdef _WIN32
+    Q_ASSERT(required <= 8192);
+    if (static_cast<unsigned int>(_getmaxstdio()) < required) _setmaxstdio(8192);
+#else
     struct rlimit rlim;
     getrlimit(RLIMIT_NOFILE, &rlim);
 
-    unsigned int required = wave_data_qlist.size() + 256;
     Q_ASSERT(rlim.rlim_max >= required);
     if (rlim.rlim_cur < required)
     {
         rlim.rlim_cur = required;
         setrlimit(RLIMIT_NOFILE, &rlim);
     }
+#endif
 
 
     QString ext = QFileInfo(QString::fromStdString(path_1)).suffix().toLower();

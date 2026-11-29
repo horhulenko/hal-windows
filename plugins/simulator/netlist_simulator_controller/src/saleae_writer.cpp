@@ -4,7 +4,11 @@
 #include <fstream>
 #include <sstream>
 #include <QDebug>
+#ifdef _WIN32
+#include <stdio.h>
+#else
 #include <sys/resource.h>
+#endif
 #include <iostream>
 
 namespace hal
@@ -59,17 +63,22 @@ namespace hal
         else
         {
             // add new waveform, might need to increase ulimit
+            fileIndex = mSaleaeDirectory.get_next_available_index();
+            unsigned int required = fileIndex + 256;
+#ifdef _WIN32
+            if (required > 8192) return nullptr;
+            if (static_cast<unsigned int>(_getmaxstdio()) < required) _setmaxstdio(8192);
+#else
             struct rlimit rlim;
             getrlimit(RLIMIT_NOFILE, &rlim);
 
-            fileIndex = mSaleaeDirectory.get_next_available_index();
-            unsigned int required = fileIndex + 256;
             if (rlim.rlim_max < required) return nullptr;
             if (rlim.rlim_cur < required)
             {
                 rlim.rlim_cur = required;
                 setrlimit(RLIMIT_NOFILE, &rlim);
             }
+#endif
 
             std::ostringstream fname;
             fname << "digital_" << fileIndex << ".bin";
