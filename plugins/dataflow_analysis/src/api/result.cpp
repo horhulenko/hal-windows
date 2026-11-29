@@ -649,53 +649,70 @@ namespace hal
 
             // iterate set to make sure that every ID is contained only once
             std::unordered_set<u32> group_ids_set(group_ids.begin(), group_ids.end());
+            // Every entry of a merged group is taken out of its map before the target group is touched: inserting the
+            // target group may rehash the map, and an entry that has been erased must not be read anymore.
             for (auto group_id : group_ids_set)
             {
-                // new group
-                auto& gates_at_i = this->m_gates_of_group.at(group_id);
-                this->m_gates_of_group[target_group_id].insert(gates_at_i.begin(), gates_at_i.end());
-                this->m_gates_of_group.erase(group_id);
+                // gates
+                {
+                    const auto gates_it = this->m_gates_of_group.find(group_id);
+                    const std::unordered_set<Gate*> gates = std::move(gates_it->second);
+                    this->m_gates_of_group.erase(gates_it);
 
-                std::for_each(gates_at_i.begin(), gates_at_i.end(), [this, target_group_id](const Gate* g) { this->m_parent_group_of_gate.at(g) = target_group_id; });
+                    for (const Gate* g : gates)
+                    {
+                        this->m_parent_group_of_gate[g] = target_group_id;
+                    }
+                    this->m_gates_of_group[target_group_id].insert(gates.begin(), gates.end());
+                }
 
                 // signals
                 if (const auto signals_it = this->m_group_signals.find(group_id); signals_it != this->m_group_signals.end())
                 {
-                    for (auto& signals_of_type : std::get<1>(*signals_it))
-                    {
-                        auto& signals = std::get<1>(signals_of_type);
-                        this->m_group_signals[target_group_id][signals_of_type.first].insert(signals.begin(), signals.end());
-                    }
+                    const auto signals_of_group = std::move(signals_it->second);
                     this->m_group_signals.erase(signals_it);
+
+                    auto& target_signals = this->m_group_signals[target_group_id];
+                    for (const auto& [type, signals] : signals_of_group)
+                    {
+                        target_signals[type].insert(signals.begin(), signals.end());
+                    }
                 }
 
-                // successors / predecessors
+                // successors: an edge group -> successor becomes target -> successor
                 if (const auto suc_it = this->m_group_successors.find(group_id); suc_it != this->m_group_successors.end())
                 {
-                    auto& target_suc_ids = this->m_group_successors[target_group_id];
-                    for (auto suc_id : std::get<1>(*suc_it))
+                    const std::unordered_set<u32> suc_ids = std::move(suc_it->second);
+                    this->m_group_successors.erase(suc_it);
+
+                    for (auto suc_id : suc_ids)
                     {
-                        auto& pred_ids = this->m_group_predecessors.at(suc_id);
-                        pred_ids.insert(target_group_id);
-                        target_suc_ids.insert(suc_id);
+                        // an edge of the group to itself becomes an edge of the target group to itself
+                        const u32 successor = (suc_id == group_id) ? target_group_id : suc_id;
+                        this->m_group_successors[target_group_id].insert(successor);
+
+                        auto& pred_ids = this->m_group_predecessors[successor];
                         pred_ids.erase(group_id);
+                        pred_ids.insert(target_group_id);
                     }
                 }
 
+                // predecessors: an edge predecessor -> group becomes predecessor -> target
                 if (const auto pred_it = this->m_group_predecessors.find(group_id); pred_it != this->m_group_predecessors.end())
                 {
-                    auto& target_pred_ids = this->m_group_predecessors[target_group_id];
-                    for (auto pred_id : std::get<1>(*pred_it))
+                    const std::unordered_set<u32> pred_ids = std::move(pred_it->second);
+                    this->m_group_predecessors.erase(pred_it);
+
+                    for (auto pred_id : pred_ids)
                     {
-                        auto& suc_ids = this->m_group_successors.at(pred_id);
-                        suc_ids.insert(target_group_id);
-                        target_pred_ids.insert(pred_id);
+                        const u32 predecessor = (pred_id == group_id) ? target_group_id : pred_id;
+                        this->m_group_predecessors[target_group_id].insert(predecessor);
+
+                        auto& suc_ids = this->m_group_successors[predecessor];
                         suc_ids.erase(group_id);
+                        suc_ids.insert(target_group_id);
                     }
                 }
-
-                this->m_group_successors.erase(group_id);
-                this->m_group_predecessors.erase(group_id);
             }
 
             return OK(target_group_id);
