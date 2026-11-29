@@ -32,6 +32,7 @@ namespace hal {
         connect(parent, &QGVScene::edgeContextMenu, this, &DataflowInteraction::handleEdgeContextMenu);
         connect(parent, &QGVScene::nodeContextMenu, this, &DataflowInteraction::handleNodeContextMenu);
         connect(parent, &QGVScene::nodeDoubleClick, this, &DataflowInteraction::renameModuleOfNode);
+        connect(parent, &QGVScene::nodeRenameRequested, this, &DataflowInteraction::renameModuleOfNode);
         connect(parent, &QGraphicsScene::selectionChanged, this, &DataflowInteraction::handleQGVSelectionChanged);
     }
 
@@ -129,7 +130,7 @@ namespace hal {
         Module* module     = moduleId ? gNetlist->get_module_by_id(moduleId) : nullptr;
 
         QMenu menu;
-        QAction* rename = menu.addAction(module ? QString("Rename module '%1'...").arg(QString::fromStdString(module->get_name())) : QString("No module is linked to this node"));
+        QAction* rename = menu.addAction(module ? QString("Rename module '%1'...\tR").arg(QString::fromStdString(module->get_name())) : QString("No module is linked to this node"));
         rename->setEnabled(module != nullptr);
         if (menu.exec(QCursor::pos()) == rename && module)
             renameModuleOfNode(node);

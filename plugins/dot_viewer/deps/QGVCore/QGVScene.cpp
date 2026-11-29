@@ -345,12 +345,44 @@ void QGVScene::hoverEnterEdges(QGVNode* node)
 {
     mFocusNode = node;
     refreshEmphasis();
+
+    // keys that act on the node under the mouse (R to rename) only arrive if the view has the keyboard focus
+    for (QGraphicsView* view : views())
+    {
+        if (view && !view->hasFocus() && view->isActiveWindow())
+            view->setFocus(Qt::MouseFocusReason);
+    }
 }
 
 void QGVScene::hoverLeaveEdges()
 {
     mFocusNode = nullptr;
     refreshEmphasis();
+}
+
+QGVNode* QGVScene::targetNode() const
+{
+    if (mFocusNode)
+        return mFocusNode;
+    QGVNode* selected = nullptr;
+    for (QGVNode* node : mNodes)
+    {
+        if (!node->isSelected())
+            continue;
+        if (selected)
+            return nullptr;    // several selected nodes: not clear which one is meant
+        selected = node;
+    }
+    return selected;
+}
+
+bool QGVScene::requestRename()
+{
+    QGVNode* node = targetNode();
+    if (!node)
+        return false;
+    Q_EMIT nodeRenameRequested(node);
+    return true;
 }
 
 void QGVScene::updateCanvasRect()

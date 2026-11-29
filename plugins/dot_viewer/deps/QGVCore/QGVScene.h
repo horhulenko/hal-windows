@@ -157,6 +157,21 @@ public:
     /** Whether edges are drawn with lines of constant screen width. Off while a picture is exported. */
     bool cosmeticEdges() const { return mCosmeticEdges; }
 
+    /**
+     * The node a key press is meant for: the one under the mouse, otherwise the selected one if exactly one node
+     * is selected.
+     *
+     * @returns The node or a nullptr if it is not clear which node is meant.
+     */
+    QGVNode* targetNode() const;
+
+    /**
+     * Asks to rename what the target node stands for, see nodeRenameRequested().
+     *
+     * @returns false if there is no target node.
+     */
+    bool requestRename();
+
     QGVNode* focusNode() const { return mFocusNode; }
     bool hasEmphasis() const { return mHasEmphasis; }
     bool isEmphasized(const QGVNode* node) const;
@@ -173,6 +188,9 @@ public:
 Q_SIGNALS:
     void nodeContextMenu(QGVNode* node);
     void nodeDoubleClick(QGVNode* node);
+
+    /** The user asked to rename what the node stands for (the key R). */
+    void nodeRenameRequested(QGVNode* node);
 
     void edgeContextMenu(QGVEdge* edge);
     void edgeDoubleClick(QGVEdge* edge);

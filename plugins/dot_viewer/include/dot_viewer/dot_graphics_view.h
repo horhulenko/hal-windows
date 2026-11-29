@@ -110,7 +110,7 @@ namespace hal
         QKeySequence mZoomInKeys;
         QKeySequence mZoomOutKeys;
 
-        /// What a key press means for the view: 1 zoom in, -1 zoom out, 2 show the whole graph, 0 nothing.
+        /// What a key press means for the view: 1 zoom in, -1 zoom out, 2 show the whole graph, 3 rename, 0 nothing.
         int zoomCommand(const QKeyEvent* event) const;
 
         /** The keyboard modifier that has to be held to pan the graph instead of zooming it. */

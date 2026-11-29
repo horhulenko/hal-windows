@@ -3,6 +3,7 @@
 #include "gui/settings/settings_items/settings_item_checkbox.h"
 #include <qmath.h>
 #include <QScrollBar>
+#include "QGVCore/QGVScene.h"
 
 namespace hal {
     DotGraphicsView::DotGraphicsView(QWidget* parent)
@@ -67,6 +68,13 @@ namespace hal {
         if (!mZoomOutKeys.isEmpty() && pressed == mZoomOutKeys)
             return -1;
 
+        // R renames what the node under the mouse (or the selected node) stands for
+        if (event->key() == Qt::Key_R && event->modifiers() == Qt::NoModifier)
+        {
+            const QGVScene* graph = qobject_cast<QGVScene*>(scene());
+            return (graph && graph->targetNode()) ? 3 : 0;
+        }
+
         // the usual keys work as well, whatever is configured: Ctrl with plus (also the key it shares with "="), minus, 0
         if (event->modifiers() & Qt::ControlModifier)
         {
@@ -110,6 +118,10 @@ namespace hal {
                 break;
             case 2:
                 fitGraph();
+                break;
+            case 3:
+                if (QGVScene* graph = qobject_cast<QGVScene*>(scene()))
+                    graph->requestRename();
                 break;
             default:
                 QGraphicsView::keyPressEvent(event);
