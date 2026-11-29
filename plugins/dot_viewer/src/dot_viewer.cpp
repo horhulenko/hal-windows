@@ -17,6 +17,7 @@
 #include "gui/main_window/main_window.h"
 #include "gui/settings/settings_items/settings_item_dropdown.h"
 #include <QMessageBox>
+#include "hal_core/plugin_system/plugin_manager.h"
 
 namespace hal
 {
@@ -71,6 +72,17 @@ namespace hal
             auto jt = owMap.find("dot_viewer");
             if (jt == owMap.end()) return nullptr;
             return dynamic_cast<DotViewer*>(jt.value());
+        }
+
+        DotViewer* DotViewer::acquireInstance()
+        {
+            if (DotViewer* dv = getDotviewerInstance())
+                return dv;
+
+            // loading the plugin creates its panel if a netlist is open
+            if (!plugin_manager::load("dot_viewer"))
+                return nullptr;
+            return getDotviewerInstance();
         }
 
         void DotViewer::handleStyleChanged(int istyle)
@@ -175,6 +187,9 @@ namespace hal
 
             // interact might be nullptr but that is OK (no interactions in this case)
             mDotScene->loadLayout(dotfileContent, interact);
+
+            // show the panel, a graph that was loaded into a closed tab looks like nothing happened
+            open();
             return true;
         }
 

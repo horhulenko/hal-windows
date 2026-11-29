@@ -83,6 +83,15 @@ namespace hal
         static DotViewer* getDotviewerInstance();
 
         /**
+         * Get the dot viewer panel and create it first if it does not exist yet. The panel belongs to the plugin, which
+         * the GUI loads on request only, so the plugin is loaded here when a script asks for the viewer.
+         * Has to be called from the GUI thread.
+         *
+         * @returns The panel or a nullptr if it cannot be created, e.g., because no netlist is open.
+         */
+        static DotViewer* acquireInstance();
+
+        /**
          * Get the path to the `.dot` file that is currently displayed.
          *
          * @returns The path to the file.

@@ -7,6 +7,10 @@
 #include "pybind11/stl.h"
 #include "pybind11/stl_bind.h"
 
+#include <QCoreApplication>
+#include <QThread>
+#include <stdexcept>
+
 namespace py = pybind11;
 
 namespace hal
@@ -83,18 +87,34 @@ namespace hal
         m.def(
             "load_dot_file",
             [](const std::filesystem::path& path, const std::string& creator_plugin = "") -> bool {
+                if (!QCoreApplication::instance())
+                {
+                    throw std::runtime_error("the dot viewer is part of the HAL GUI, it cannot show a graph when HAL runs on the command line");
+                }
+
                 QString qfilename = QString::fromStdString(path.string());
                 QString qcreator  = QString::fromStdString(creator_plugin);
-                DotViewer* dv     = DotViewer::getDotviewerInstance();
-                if (dv)
+                DotViewer* dv     = nullptr;
+                bool loaded       = false;
                 {
-                    return dv->loadDotFile(qfilename, qcreator);
+                    // the GUI thread does the work while this thread waits for it, so it must not hold the interpreter
+                    py::gil_scoped_release release;
+
+                    auto acquire = [&dv]() { dv = DotViewer::acquireInstance(); };
+                    if (QThread::currentThread() == QCoreApplication::instance()->thread())
+                        acquire();
+                    else
+                        QMetaObject::invokeMethod(QCoreApplication::instance(), acquire, Qt::BlockingQueuedConnection);
+
+                    if (dv)
+                        loaded = dv->loadDotFile(qfilename, qcreator);
                 }
-                else
+                if (!dv)
                 {
-                    log_error("python_context", "Cannot find dot viewer instance.");
+                    // returning False silently made scripts look as if they had worked
+                    throw std::runtime_error("cannot open the dot viewer panel, is a netlist open?");
                 }
-                return false;
+                return loaded;
             },
             py::arg("path"),
             py::arg("creator_plugin") = std::string(),
