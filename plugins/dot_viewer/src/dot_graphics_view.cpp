@@ -6,9 +6,36 @@
 
 namespace hal {
     DotGraphicsView::DotGraphicsView(QWidget* parent)
-        : QGraphicsView(parent), mPanModifier(Qt::KeyboardModifier::ShiftModifier)
+        : QGraphicsView(parent), mPanning(false), mPanModifier(Qt::KeyboardModifier::ShiftModifier)
     {
         setMouseTracking(true);
+
+        // smooth lines and text; without these hints the graph is drawn with hard pixel edges
+        setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing | QPainter::SmoothPixmapTransform);
+        // emphasis changes the look of the whole graph at once
+        setViewportUpdateMode(QGraphicsView::FullViewportUpdate);
+        // zoom towards the mouse pointer
+        setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
+        setResizeAnchor(QGraphicsView::AnchorViewCenter);
+        setFrameShape(QFrame::NoFrame);
+    }
+
+    void DotGraphicsView::fitGraph()
+    {
+        if (!scene() || scene()->items().isEmpty())
+            return;
+
+        const QRectF graph = scene()->itemsBoundingRect().adjusted(-24, -24, 24, 24);
+        fitInView(graph, Qt::KeepAspectRatio);
+
+        // a graph of a few nodes stays at its natural size instead of filling the panel
+        const qreal factor = transform().mapRect(QRectF(0, 0, 1, 1)).width();
+        if (factor > 1.25)
+        {
+            resetTransform();
+            scale(1.25, 1.25);
+            centerOn(graph.center());
+        }
     }
 
     void DotGraphicsView::wheelEvent(QWheelEvent* event)
@@ -36,11 +63,21 @@ namespace hal {
 
     void DotGraphicsView::mousePressEvent(QMouseEvent* event)
     {
-        if ((event->modifiers() == mPanModifier && event->button() == Qt::LeftButton) ||
-            (event->button() == Qt::MiddleButton && gGraphContextManager->sSettingPanOnMiddleButton->value().toBool()))
+        const bool modifierPan = (event->modifiers() == mPanModifier && event->button() == Qt::LeftButton);
+        const bool middlePan   = (event->button() == Qt::MiddleButton && gGraphContextManager->sSettingPanOnMiddleButton->value().toBool());
+        // dragging the empty canvas moves the graph as well
+        const bool canvasPan   = (event->button() == Qt::LeftButton && event->modifiers() == Qt::NoModifier && !itemAt(event->pos()));
+
+        if (modifierPan || middlePan || canvasPan)
         {
+            mPanning      = true;
             mMovePosition = event->pos();
+            setCursor(Qt::ClosedHandCursor);
+            if (canvasPan && scene())
+                scene()->clearSelection();
+            return;
         }
+        QGraphicsView::mousePressEvent(event);
     }
 
     void DotGraphicsView::mouseMoveEvent(QMouseEvent* event)
@@ -48,8 +85,7 @@ namespace hal {
         if (!scene())
             return;
 
-        if ((event->buttons().testFlag(Qt::LeftButton) && event->modifiers() == mPanModifier) ||
-            (event->buttons().testFlag(Qt::MiddleButton) && gGraphContextManager->sSettingPanOnMiddleButton->value().toBool()))
+        if (mPanning)
         {
             QScrollBar* hBar  = horizontalScrollBar();
             QScrollBar* vBar  = verticalScrollBar();
@@ -60,5 +96,27 @@ namespace hal {
         }
         else
             QGraphicsView::mouseMoveEvent(event);
+    }
+
+    void DotGraphicsView::mouseReleaseEvent(QMouseEvent* event)
+    {
+        if (mPanning)
+        {
+            mPanning = false;
+            unsetCursor();
+            return;
+        }
+        QGraphicsView::mouseReleaseEvent(event);
+    }
+
+    void DotGraphicsView::mouseDoubleClickEvent(QMouseEvent* event)
+    {
+        // a double click on the empty canvas shows the whole graph again
+        if (event->button() == Qt::LeftButton && !itemAt(event->pos()))
+        {
+            fitGraph();
+            return;
+        }
+        QGraphicsView::mouseDoubleClickEvent(event);
     }
 }

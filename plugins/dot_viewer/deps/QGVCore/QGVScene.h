@@ -20,6 +20,7 @@ License along with this library.
 
 #include "qgv.h"
 #include <QGraphicsScene>
+#include <QSet>
 #include <QColor>
 #include <QBrush>
 #include <QHash>
@@ -45,11 +46,35 @@ public:
     enum StyleTarget {NodeStyle, EdgeStyle};
     enum StyleType {Dark, Light, Graphviz};
 
+    /**
+     * The colors and the font the viewer draws with. There is one palette per HAL style (Dark, Light), the
+     * application fills them from its theme so that the viewer looks like the rest of the user interface.
+     */
+    struct Palette
+    {
+        QColor background;         ///< canvas
+        QColor grid;               ///< dots of the background grid
+        QColor nodeFill;           ///< node at rest
+        QColor nodeFillHover;      ///< node under the mouse
+        QColor nodeFillSelected;   ///< selected node
+        QColor nodeBorder;         ///< outline of a node at rest
+        QColor nodeBorderActive;   ///< outline of a hovered or selected node, selected edges
+        QColor text;               ///< labels
+        QColor edge;               ///< edge at rest, translucent so that dense areas stay readable
+        QColor edgeOutgoing;       ///< edge that leaves the emphasized node
+        QColor edgeIncoming;       ///< edge that enters the emphasized node
+        QString fontFamily;        ///< font of the labels
+    };
+
     static QGVStyle* instance();
 
     void setStyle(StyleTarget target, StyleType type);
     void changeHalStyle(StyleType type);
     StyleType getStyle(StyleTarget target) const;
+
+    void setPalette(StyleType type, const Palette& palette);
+    /** The palette of the HAL style that is in use (Dark or Light). */
+    const Palette& palette() const;
 
     QColor penColor(bool selected, bool hovered, const QColor& graphvizColor) const;
     QColor gridColor() const;
@@ -57,6 +82,8 @@ public:
     QBrush nodeBrush(bool selected, bool hovered, const QBrush& graphvizBrush) const;
 private:
     StyleType mStyleType[2];
+    StyleType mHalStyle;
+    Palette mPalette[2];
 };
 
 class QGVCORE_EXPORT QGVInteraction : public QObject
@@ -107,6 +134,14 @@ public:
     void toggleDrawGrid();
 
     void loadLayout(const QString &text, QGVInteraction* interact=nullptr);
+
+    /**
+     * Emphasis: the node under the mouse and the selected nodes are emphasized together with their edges and
+     * neighbors, the rest of the graph is dimmed. That is what makes a dense graph readable.
+     */
+    QGVNode* focusNode() const { return mFocusNode; }
+    bool hasEmphasis() const { return mHasEmphasis; }
+    bool isEmphasized(const QGVNode* node) const;
     void applyLayout();
     void clear();
 
@@ -145,6 +180,12 @@ private:
     QMultiMap<QGVNode*,QGVEdge*> mAttachedEdges;
     void hoverEnterEdges(QGVNode* node);
     void hoverLeaveEdges();
+
+    QGVNode* mFocusNode;
+    bool mHasEmphasis;
+    QSet<const QGVNode*> mEmphasizedNodes;
+    void refreshEmphasis();
+    void applyLayoutDefaults();
 
     bool _drawGrid;
 

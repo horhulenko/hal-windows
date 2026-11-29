@@ -17,6 +17,8 @@
 #include "gui/main_window/main_window.h"
 #include "gui/settings/settings_items/settings_item_dropdown.h"
 #include <QMessageBox>
+#include <QTimer>
+#include "gui/style/theme.h"
 #include "hal_core/plugin_system/plugin_manager.h"
 
 namespace hal
@@ -27,17 +29,17 @@ namespace hal
             mOpenInputfileAction = new QAction(this);
             mOpenInputfileAction->setToolTip("Open dot file");
             connect(mOpenInputfileAction, &QAction::triggered, this, &DotViewer::handleOpenInputFileDialog);
-            mOpenInputfileAction->setIcon(gui_utility::getStyledSvgIcon("all->#3192C5",":/icons/folder"));
 
             mToggleGridAction = new QAction(this);
             mToggleGridAction->setToolTip("Toggle grid");
             connect(mToggleGridAction, &QAction::triggered, this, &DotViewer::handleToggleGrid);
-            mToggleGridAction->setIcon(gui_utility::getStyledSvgIcon("all->#ffffff", ":/icons/toggle-grid"));
 
             mColorSelectAction = new Action(this);
             mColorSelectAction->setToolTip("Select color style");
             connect(mColorSelectAction, &QAction::triggered, this, &DotViewer::handleColorSelect);
-            mColorSelectAction->setIcon(gui_utility::getStyledSvgIcon("all->#ffffff", ":/icons/color_select"));
+
+            mFitAction = new QAction(this);
+            mFitAction->setToolTip("Show the whole graph (double click on the canvas)");
 
             QShortcut* zoomInShortcut = new QShortcut(GraphTabWidget::sSettingZoomIn->value().toString(), this);
             QShortcut* zoomOutShortcut = new QShortcut(GraphTabWidget::sSettingZoomOut->value().toString(), this);
@@ -50,15 +52,51 @@ namespace hal
             connect(zoomInShortcut, &QShortcut::activated, mDotGraphicsView, &DotGraphicsView::handleZoomInShortcut);
             connect(zoomOutShortcut, &QShortcut::activated, mDotGraphicsView, &DotGraphicsView::handleZoomOutShortcut);
 
+            connect(mFitAction, &QAction::triggered, mDotGraphicsView, &DotGraphicsView::fitGraph);
+
             mDotScene = new QGVScene(this);
             mDotGraphicsView->setScene(mDotScene);
             mContentLayout->addWidget(mDotGraphicsView);
             handleStyleChanged(MainWindow::sSettingStyle->value().toInt());
         }
 
+        void DotViewer::applyTheme()
+        {
+            // the viewer draws with the tokens of the HAL theme, so it matches the rest of the user interface
+            auto alpha = [](QColor color, int a) {
+                color.setAlpha(a);
+                return color;
+            };
+            for (QGVStyle::StyleType type : {QGVStyle::Dark, QGVStyle::Light})
+            {
+                const style::Theme& theme = style::Theme::forMode(type == QGVStyle::Dark ? style::Theme::Mode::Dark : style::Theme::Mode::Light);
+                QGVStyle::Palette pal;
+                pal.background       = theme.color("surface-canvas");
+                pal.grid             = alpha(theme.color("text"), type == QGVStyle::Dark ? 24 : 34);
+                pal.nodeFill         = theme.color("surface-overlay");
+                pal.nodeFillHover    = theme.color("border");
+                pal.nodeFillSelected = theme.color("selection");
+                pal.nodeBorder       = theme.color("border-strong");
+                pal.nodeBorderActive = theme.color("accent");
+                pal.text             = theme.color("text");
+                pal.edge             = alpha(theme.color("text-muted"), type == QGVStyle::Dark ? 95 : 120);
+                pal.edgeOutgoing     = theme.color("accent");
+                pal.edgeIncoming     = theme.color("success");
+                pal.fontFamily       = "Segoe UI";
+                QGVStyle::instance()->setPalette(type, pal);
+            }
+
+            const QString iconStyle = "all->" + style::Theme::current().value("icon");
+            mOpenInputfileAction->setIcon(gui_utility::getStyledSvgIcon(iconStyle, ":/icons/folder"));
+            mToggleGridAction->setIcon(gui_utility::getStyledSvgIcon(iconStyle, ":/icons/toggle-grid"));
+            mColorSelectAction->setIcon(gui_utility::getStyledSvgIcon(iconStyle, ":/icons/color_select"));
+            mFitAction->setIcon(gui_utility::getStyledSvgIcon(iconStyle, ":/icons/fit-view"));
+        }
+
         void DotViewer::setupToolbar(Toolbar* toolbar)
         {
             toolbar->addAction(mOpenInputfileAction);
+            toolbar->addAction(mFitAction);
             toolbar->addAction(mToggleGridAction);
             toolbar->addAction(mColorSelectAction);
         }
@@ -87,6 +125,7 @@ namespace hal
 
         void DotViewer::handleStyleChanged(int istyle)
         {
+            applyTheme();
             switch (istyle)
             {
                 case MainWindow::StyleSheetOption::Dark:
@@ -187,6 +226,9 @@ namespace hal
 
             // interact might be nullptr but that is OK (no interactions in this case)
             mDotScene->loadLayout(dotfileContent, interact);
+
+            // show the whole graph once the panel has its size
+            QTimer::singleShot(0, mDotGraphicsView, &DotGraphicsView::fitGraph);
 
             // show the panel, a graph that was loaded into a closed tab looks like nothing happened
             open();

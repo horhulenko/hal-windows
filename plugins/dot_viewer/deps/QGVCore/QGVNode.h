@@ -21,6 +21,7 @@ License along with this library.
 #include "qgv.h"
 #include <QGraphicsItem>
 #include <QPen>
+#include <QFont>
 
 class QGVEdge;
 class QGVScene;
@@ -60,6 +61,7 @@ public:
 protected:
     void hoverEnterEvent(QGraphicsSceneHoverEvent* event) override;
     void hoverLeaveEvent(QGraphicsSceneHoverEvent* event) override;
+    QVariant itemChange(GraphicsItemChange change, const QVariant& value) override;
 
 private:
     friend class QGVScene;
@@ -75,6 +77,8 @@ private:
     QPen _pen;
     QBrush _brush;
     QImage _icon;
+    QFont _font;
+    bool mBoxShape;
 
     QGVScene *_scene;
     QGVNodePrivate* _node;

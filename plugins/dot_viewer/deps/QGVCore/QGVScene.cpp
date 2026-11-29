@@ -29,6 +29,7 @@ License along with this library.
 #include <QGVNodePrivate.h>
 #include <QGraphicsView>
 #include <iostream>
+#include <cmath>
 
 int QGVScene::sCount = 0;
 
@@ -68,8 +69,9 @@ void QGVInteraction::disableHandler()
 }
 
 QGVScene::QGVScene(QObject *parent)
-    : QGraphicsScene(parent), _drawGrid(true)
+    : QGraphicsScene(parent), mFocusNode(nullptr), mHasEmphasis(false), _drawGrid(true)
 {
+    connect(this, &QGraphicsScene::selectionChanged, this, [this]() { refreshEmphasis(); });
 #ifdef HAS_AGDISC_MEM
     aaglex_destroy();
 #endif
@@ -81,6 +83,9 @@ QGVScene::QGVScene(QObject *parent)
 
 QGVScene::~QGVScene()
 {
+    // the items are deselected and deleted below, the emphasis must not be recomputed for a scene that is going away
+    disconnect(this, &QGraphicsScene::selectionChanged, this, nullptr);
+    mFocusNode = nullptr;
     for (QGraphicsItem* item : items())
         item->setSelected(false);
     gvFreeLayout(_context->context(), _graph->graph());
@@ -224,6 +229,8 @@ void QGVScene::loadLayout(const QString &text, QGVInteraction *interact)
         return;
     }
 
+    applyLayoutDefaults();
+
     if(gvLayout(_context->context(), _graph->graph(), "dot") != 0)
     {
         const char* err = aglasterr();
@@ -231,9 +238,9 @@ void QGVScene::loadLayout(const QString &text, QGVInteraction *interact)
         return;
     }
 
-    //Debug output
-		//gvRenderFilename(_context->context(), _graph->graph(), "png", "debug.png");
-
+    mFocusNode = nullptr;
+    mHasEmphasis = false;
+    mEmphasizedNodes.clear();
     mAttachedEdges.clear();
     mNodes.clear();
     mEdges.clear();
@@ -261,6 +268,8 @@ void QGVScene::loadLayout(const QString &text, QGVInteraction *interact)
     for (QGVEdge* iedge : mEdges)
         iedge->setEndpoints(nodeHash, mAttachedEdges);
 
+    // room around the graph, so that it does not stick to the edge of the view
+    setSceneRect(itemsBoundingRect().adjusted(-80, -80, 80, 80));
     update();
 /*
     for (QGraphicsView* view : views()) {
@@ -313,19 +322,97 @@ void QGVScene::applyLayout()
 
 void QGVScene::hoverEnterEdges(QGVNode* node)
 {
-    for (auto it = mAttachedEdges.lowerBound(node); it != mAttachedEdges.upperBound(node); ++it)
-        it.value()->setHover(true);
+    mFocusNode = node;
+    refreshEmphasis();
 }
 
 void QGVScene::hoverLeaveEdges()
 {
+    mFocusNode = nullptr;
+    refreshEmphasis();
+}
+
+bool QGVScene::isEmphasized(const QGVNode* node) const
+{
+    return !mHasEmphasis || mEmphasizedNodes.contains(node);
+}
+
+void QGVScene::refreshEmphasis()
+{
+    // the emphasized nodes: the one under the mouse and the selected ones, each with its neighbors
+    QList<QGVNode*> sources;
+    if (mFocusNode)
+        sources.append(mFocusNode);
+    for (QGVNode* node : mNodes)
+        if (node->isSelected() && node != mFocusNode)
+            sources.append(node);
+
+    mEmphasizedNodes.clear();
+    mHasEmphasis = !sources.isEmpty();
+    for (QGVNode* source : sources)
+    {
+        mEmphasizedNodes.insert(source);
+        for (auto it = mAttachedEdges.lowerBound(source); it != mAttachedEdges.upperBound(source); ++it)
+        {
+            if (it.value()->headNode()) mEmphasizedNodes.insert(it.value()->headNode());
+            if (it.value()->tailNode()) mEmphasizedNodes.insert(it.value()->tailNode());
+        }
+    }
+
     for (QGVEdge* edge : mEdges)
-        edge->setHover(false);
+    {
+        const bool attached = (edge->headNode() && sources.contains(edge->headNode())) || (edge->tailNode() && sources.contains(edge->tailNode()));
+        edge->setHover(attached && mFocusNode && (edge->headNode() == mFocusNode || edge->tailNode() == mFocusNode));
+        // emphasized edges are drawn above the dimmed ones, nodes (z = 1) stay on top
+        edge->setZValue((attached || edge->isSelected()) ? 0.5 : 0);
+    }
+    update();
+}
+
+namespace
+{
+    /** Sets an attribute of a graph, node or edge unless the DOT file provides a value for it. */
+    void setIfUnset(void* object, const char* name, const QByteArray& value)
+    {
+        const char* current = agget(object, const_cast<char*>(name));
+        if (current == nullptr || *current == 0)
+            agsafeset(object, const_cast<char*>(name), value.constData(), "");
+    }
+}    // namespace
+
+void QGVScene::applyLayoutDefaults()
+{
+    // Files written by HAL plugins describe the structure only. Spacing and label font are chosen here, so that the
+    // boxes Graphviz computes fit the text that is painted into them. Values given in the file are kept.
+    Agraph_t* graph = _graph->graph();
+    const QByteArray family = QGVStyle::instance()->palette().fontFamily.toLocal8Bit();
+
+    // nodesep is also the distance between the edges that run around the ranks. The default of Graphviz makes a graph
+    // with many such edges several times wider than high, which leaves the labels unreadable once it is fitted to the view.
+    setIfUnset(graph, "ranksep", "1.1");
+    setIfUnset(graph, "nodesep", "0.12");
+
+    for (Agnode_t* node = agfstnode(graph); node != NULL; node = agnxtnode(graph, node))
+    {
+        setIfUnset(node, "fontname", family);
+        setIfUnset(node, "fontsize", "11");
+        setIfUnset(node, "margin", "0.17,0.08");
+        setIfUnset(node, "height", "0.42");
+        for (Agedge_t* edge = agfstout(graph, node); edge != NULL; edge = agnxtout(graph, edge))
+        {
+            setIfUnset(edge, "fontname", family);
+            setIfUnset(edge, "fontsize", "9");
+            setIfUnset(edge, "arrowsize", "0.7");
+        }
+    }
 }
 
 
 void QGVScene::clear()
 {
+    mFocusNode = nullptr;
+    mHasEmphasis = false;
+    mEmphasizedNodes.clear();
     gvFreeLayout(_context->context(), _graph->graph());
     mNodes.clear();
     mEdges.clear();
@@ -375,46 +462,88 @@ void QGVScene::toggleDrawGrid()
 
 #include <QVarLengthArray>
 #include <QPainter>
+#include <QStyleOptionGraphicsItem>
 void QGVScene::drawBackground(QPainter * painter, const QRectF & rect)
 {
-    if (_drawGrid)
-    {
-        const int gridSize = 25;
+    const QGVStyle::Palette& pal = QGVStyle::instance()->palette();
+    painter->fillRect(rect, pal.background);
 
-        qreal x = int(rect.left()) - (int(rect.left()) % gridSize);
-        qreal y = int(rect.top()) - (int(rect.top()) % gridSize);
+    if (!_drawGrid)
+        return;
 
-        QVarLengthArray<QLineF, 100> lines;
+    // a quiet dot grid instead of ruled lines; when zoomed far out the dots would merge into noise, so they are left out
+    const qreal lod = QStyleOptionGraphicsItem::levelOfDetailFromTransform(painter->worldTransform());
+    if (lod < 0.45)
+        return;
 
-        while (x < rect.right())
-        {
-            lines.append(QLineF(x, rect.top(), x, rect.bottom()));
-            x += gridSize;
-        }
+    const int gridSize = 24;
+    const qreal left = std::floor(rect.left() / gridSize) * gridSize;
+    const qreal top  = std::floor(rect.top() / gridSize) * gridSize;
 
-        while (y < rect.bottom())
-        {
-            lines.append(QLineF(rect.left(), y, rect.right(), y));
-            y += gridSize;
-        }
+    QVarLengthArray<QPointF, 2048> points;
+    for (qreal x = left; x < rect.right(); x += gridSize)
+        for (qreal y = top; y < rect.bottom(); y += gridSize)
+            points.append(QPointF(x, y));
 
-        painter->setRenderHint(QPainter::Antialiasing, false);
-
-        painter->setPen(QGVStyle::instance()->gridColor());
-        painter->drawLines(lines.data(), lines.size());
-    }
-
-    painter->setPen(Qt::lightGray);
-    //painter->drawRect(sceneRect());
+    QPen pen(pal.grid);
+    pen.setCosmetic(true);
+    pen.setWidthF(1.5);
+    pen.setCapStyle(Qt::RoundCap);
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    painter->setPen(pen);
+    painter->drawPoints(points.data(), points.size());
 }
 
 ///------------------------
 QGVStyle* QGVStyle::inst = nullptr;
 
 QGVStyle::QGVStyle()
+    : mHalStyle(Dark)
 {
     for (int i=0; i<2; i++)
         mStyleType[i] = Dark;
+
+    // neutral defaults, the application replaces them with the colors of its theme
+    Palette dark;
+    dark.background       = QColor(0x0C, 0x0C, 0x0D);
+    dark.grid             = QColor(255, 255, 255, 26);
+    dark.nodeFill         = QColor(0x26, 0x26, 0x28);
+    dark.nodeFillHover    = QColor(0x34, 0x34, 0x37);
+    dark.nodeFillSelected = QColor(0x4A, 0x3A, 0x20);
+    dark.nodeBorder       = QColor(0x4E, 0x4E, 0x53);
+    dark.nodeBorderActive = QColor(0xF0, 0xA2, 0x4A);
+    dark.text             = QColor(0xEE, 0xEE, 0xEF);
+    dark.edge             = QColor(0xB5, 0xB5, 0xBA, 95);
+    dark.edgeOutgoing     = QColor(0xF0, 0xA2, 0x4A);
+    dark.edgeIncoming     = QColor(0x58, 0xC2, 0x8B);
+    dark.fontFamily       = "Segoe UI";
+    mPalette[Dark] = dark;
+
+    Palette light;
+    light.background       = QColor(0xFF, 0xFF, 0xFF);
+    light.grid             = QColor(0, 0, 0, 30);
+    light.nodeFill         = QColor(0xFA, 0xFA, 0xFA);
+    light.nodeFillHover    = QColor(0xF0, 0xF0, 0xF1);
+    light.nodeFillSelected = QColor(0xFB, 0xE7, 0xC2);
+    light.nodeBorder       = QColor(0xAF, 0xAF, 0xB6);
+    light.nodeBorderActive = QColor(0xC9, 0x7A, 0x0E);
+    light.text             = QColor(0x1C, 0x1C, 0x1E);
+    light.edge             = QColor(0x5A, 0x5A, 0x61, 110);
+    light.edgeOutgoing     = QColor(0xC9, 0x7A, 0x0E);
+    light.edgeIncoming     = QColor(0x1E, 0x9E, 0x63);
+    light.fontFamily       = "Segoe UI";
+    mPalette[Light] = light;
+}
+
+void QGVStyle::setPalette(StyleType type, const Palette& palette)
+{
+    if (type == Dark || type == Light)
+        mPalette[type] = palette;
+}
+
+const QGVStyle::Palette& QGVStyle::palette() const
+{
+    return mPalette[mHalStyle];
 }
 
 QGVStyle* QGVStyle::instance()
@@ -435,6 +564,8 @@ QGVStyle::StyleType QGVStyle::getStyle(StyleTarget target) const
 
 void QGVStyle::changeHalStyle(StyleType type)
 {
+    if (type == Dark || type == Light)
+        mHalStyle = type;
     for (int i=0; i<2; i++)
     {
         if (mStyleType[i] == Graphviz) continue;

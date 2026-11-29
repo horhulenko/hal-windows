@@ -163,6 +163,11 @@ namespace hal
         /** The toolbar action that opens the color selection. */
         QAction* mColorSelectAction;
 
+        QAction* mFitAction;
+
+        /** Hands the colors and the font of the HAL theme to the viewer and gives the toolbar icons their color. */
+        void applyTheme();
+
         /** The path to the `.dot` file that is currently displayed. */
         QString mFilename;
 

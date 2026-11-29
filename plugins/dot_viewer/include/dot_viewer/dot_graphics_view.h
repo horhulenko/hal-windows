@@ -57,6 +57,11 @@ namespace hal
          */
         void handleZoomOutShortcut();
 
+        /**
+         * Scales and centers the view so that the whole graph is visible. Small graphs are not blown up.
+         */
+        void fitGraph();
+
     protected:
         /**
          * Zoom the graph in or out when the mouse wheel is turned while the pan modifier is not held.
@@ -79,9 +84,15 @@ namespace hal
          */
         void mouseMoveEvent(QMouseEvent* event) override;
 
+        void mouseReleaseEvent(QMouseEvent* event) override;
+
+        void mouseDoubleClickEvent(QMouseEvent* event) override;
+
     private:
         /** The cursor position at which the current panning operation started. */
         QPoint mMovePosition;
+
+        bool mPanning;
 
         /** The keyboard modifier that has to be held to pan the graph instead of zooming it. */
         Qt::KeyboardModifier mPanModifier;

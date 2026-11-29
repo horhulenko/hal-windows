@@ -23,7 +23,7 @@ License along with this library.
 #include <QDebug>
 #include <QPainter>
 
-QGVNode::QGVNode(QGVNodePrivate *node, QGVScene *scene): _scene(scene), _node(node), mHover(false)
+QGVNode::QGVNode(QGVNodePrivate *node, QGVScene *scene): mBoxShape(true), _scene(scene), _node(node), mHover(false)
 {
     setAcceptHoverEvents(true);
     setFlag(QGraphicsItem::ItemIsSelectable, true);
@@ -64,7 +64,16 @@ void QGVNode::setLabel(const QString &label)
 
 QRectF QGVNode::boundingRect() const
 {
-    return _path.boundingRect();
+    // room for the outline, which is wider when the node is hovered or selected
+    return _path.boundingRect().adjusted(-2, -2, 2, 2);
+}
+
+QVariant QGVNode::itemChange(GraphicsItemChange change, const QVariant& value)
+{
+    // the selection changes the emphasis of the edges and neighbors as well, which the scene repaints
+    if (change == ItemSelectedHasChanged && _scene)
+        _scene->update();
+    return QGraphicsItem::itemChange(change, value);
 }
 
 void QGVNode::hoverEnterEvent(QGraphicsSceneHoverEvent* event)
@@ -85,38 +94,66 @@ void QGVNode::hoverLeaveEvent(QGraphicsSceneHoverEvent* event)
 
 void QGVNode::paint(QPainter * painter, const QStyleOptionGraphicsItem *, QWidget *)
 {
+    const QGVStyle* style        = QGVStyle::instance();
+    const QGVStyle::Palette& pal = style->palette();
+    const bool halColors         = style->getStyle(QGVStyle::NodeStyle) != QGVStyle::Graphviz;
+    const bool active            = mHover || isSelected();
+
     painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    painter->setRenderHint(QPainter::TextAntialiasing, true);
 
-    painter->setPen(_pen);
-    painter->setBrush(QGVStyle::instance()->nodeBrush(isSelected(), mHover, _brush));
-    painter->drawPath(_path);
+    // nodes that have nothing to do with the emphasized one step back
+    if (!_scene->isEmphasized(this))
+        painter->setOpacity(0.3);
 
-    painter->setPen(QGVCore::toColor(getAttribute("labelfontcolor")));
+    QColor fill;
+    QColor outline;
+    QColor textColor;
+    if (halColors)
+    {
+        fill      = isSelected() ? pal.nodeFillSelected : (mHover ? pal.nodeFillHover : pal.nodeFill);
+        outline   = active ? pal.nodeBorderActive : pal.nodeBorder;
+        textColor = pal.text;
+    }
+    else
+    {
+        // colors of the DOT file
+        fill      = style->nodeBrush(isSelected(), mHover, _brush).color();
+        outline   = _pen.color();
+        textColor = QGVCore::toColor(getAttribute("labelfontcolor"));
+        if (!textColor.isValid())
+            textColor = Qt::black;
+    }
 
-    const QRectF rect = boundingRect().adjusted(2,2,-2,-2); //Margin
-    const QString text = displayLabel();
+    QPen pen(outline);
+    pen.setWidthF(active ? 1.75 : 1.0);
+    painter->setPen(pen);
+    painter->setBrush(fill);
+
+    const QRectF box = _path.boundingRect();
+    if (mBoxShape)
+    {
+        const qreal radius = qMin<qreal>(6.0, box.height() / 2);
+        painter->drawRoundedRect(box, radius, radius);
+    }
+    else
+        painter->drawPath(_path);
+
+    painter->setPen(textColor);
+    painter->setFont(_font);
+
+    const QRectF rect = box.adjusted(6, 2, -6, -2);
+    // every label is drawn in the same size; one that does not fit is shortened instead of being scaled down
+    const QFontMetricsF fm(_font);
+    QStringList lines = displayLabel().split('\n');
+    for (QString& line : lines)
+        line = fm.elidedText(line, Qt::ElideRight, rect.width());
+    const QString text = lines.join('\n');
+
     if(_icon.isNull())
     {
-        /* A label may span several lines, so the widest of them decides whether it still fits. */
-        QFontMetrics fm(painter->font());
-        qreal fw = 0;
-        for (const QString& line : text.split('\n'))
-            fw = qMax(fw, (qreal) fm.horizontalAdvance(line));
-
-        if (fw > rect.width())
-        {
-            qreal scl = rect.width()/fw;
-            qreal tx = rect.center().x();
-            qreal ty = rect.center().y();
-            painter->save();
-            painter->translate(tx,ty);
-            painter->scale(scl, scl);
-            painter->translate(-tx/scl, -ty);
-            painter->drawText(rect, Qt::AlignLeft | Qt::AlignVCenter | Qt::TextDontClip, text);
-            painter->restore();
-        }
-        else
-            painter->drawText(rect, Qt::AlignCenter, text);
+        painter->drawText(rect, Qt::AlignCenter, text);
     }
     else
     {
@@ -125,17 +162,6 @@ void QGVNode::paint(QPainter * painter, const QStyleOptionGraphicsItem *, QWidge
         const QRectF img_rect = rect.adjusted(0, rect.height()/3,0, 0);
         QImage img = _icon.scaled(img_rect.size().toSize(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
         painter->drawImage(img_rect.topLeft() + QPointF((img_rect.width() - img.rect().width())/2, 0), img);
-    }
-
-    if (isSelected())
-    {
-        QColor frameColor = QGVStyle::instance()->selectFrameColor();
-        if (frameColor.isValid())
-        {
-            painter->setPen(QPen(frameColor,2));
-            painter->setBrush(Qt::NoBrush);
-            painter->drawRect(rect);
-        }
     }
     painter->restore();
 }
@@ -180,6 +206,19 @@ void QGVNode::updateLayout()
     //Node path
     _path = QGVCore::toPath(getShape(), (polygon_t*)ND_shape_info(_node->node()), width, height);
     _pen.setWidth(1);
+
+    // boxes get rounded corners, every other shape is drawn as Graphviz describes it
+    const QString shape = getShape();
+    mBoxShape = (shape == "box" || shape == "rect" || shape == "rectangle" || shape == "square");
+
+    // the label is painted in the size Graphviz used to compute the box (points equal scene units)
+    bool sizeOk = false;
+    qreal fontSize = getAttribute("fontsize").toDouble(&sizeOk);
+    if (!sizeOk || fontSize <= 0)
+        fontSize = 11;
+    _font = QFont(QGVStyle::instance()->palette().fontFamily);
+    _font.setPixelSize(qRound(fontSize));
+    _font.setWeight(QFont::Medium);
 
     _brush.setStyle(QGVCore::toBrushStyle(getAttribute("style")));
     _brush.setColor(QGVCore::toColor(getAttribute("fillcolor")));

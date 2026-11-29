@@ -18,6 +18,7 @@ License along with this library.
 #include "QGVEdge.h"
 #include <QGVCore.h>
 #include <QGVScene.h>
+#include <QGVNode.h>
 #include <QGVGraphPrivate.h>
 #include <QGVEdgePrivate.h>
 #include <QDebug>
@@ -139,34 +140,67 @@ void QGVEdge::paintText(QPainter* painter)
 
 void QGVEdge::paint(QPainter * painter, const QStyleOptionGraphicsItem *, QWidget *)
 {
-    painter->save();
+    const QGVStyle* style        = QGVStyle::instance();
+    const QGVStyle::Palette& pal = style->palette();
+    const bool halColors         = style->getStyle(QGVStyle::EdgeStyle) != QGVStyle::Graphviz;
 
-    QPen tpen(_pen);
-    tpen.setColor(QGVStyle::instance()->penColor(isSelected(),mHover,_pen.color()));
-    tpen.setWidth(isSelected() ? 2 : 1);
-    painter->setPen(tpen);
+    // an edge is emphasized when it is selected or when one of its nodes is under the mouse or selected
+    const QGVNode* focus  = _scene->focusNode();
+    const bool tailActive = _tail_node && (_tail_node == focus || _tail_node->isSelected());
+    const bool headActive = _head_node && (_head_node == focus || _head_node->isSelected());
+    const bool emphasized = isSelected() || tailActive || headActive;
 
-    painter->drawPath(_path);
-
-    tpen.setWidth(1);
-    painter->setPen(tpen);
-    /*
-    QRectF pp = _path.controlPointRect();
-    if(pp.width() < pp.height())
+    QColor color;
+    if (halColors)
     {
-        painter->save();
-        painter->translate(_label_rect.topLeft());
-        painter->rotate(90);
-        painter->drawText(QRectF(QPointF(0, -_label_rect.width()), _label_rect.size()), Qt::AlignCenter, _label);
-        painter->restore();
+        if (isSelected())
+            color = pal.nodeBorderActive;
+        else if (tailActive)
+            color = pal.edgeOutgoing;    // leaves the emphasized node
+        else if (headActive)
+            color = pal.edgeIncoming;    // enters the emphasized node
+        else
+            color = pal.edge;
     }
     else
-    */
+        color = style->penColor(isSelected(), emphasized, _pen.color());
 
-    painter->setBrush(QBrush(tpen.color(), Qt::SolidPattern));
+    // the rest of the graph steps back while something is emphasized
+    if (!emphasized && _scene->hasEmphasis())
+        color.setAlphaF(color.alphaF() * 0.3);
+
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    painter->setRenderHint(QPainter::TextAntialiasing, true);
+
+    // cosmetic: the line keeps its width on screen at every zoom level
+    QPen tpen(_pen);
+    tpen.setColor(color);
+    tpen.setCosmetic(true);
+    tpen.setWidthF(emphasized ? 1.8 : 1.0);
+    tpen.setCapStyle(Qt::RoundCap);
+    tpen.setJoinStyle(Qt::RoundJoin);
+    painter->setPen(tpen);
+    painter->setBrush(Qt::NoBrush);
+    painter->drawPath(_path);
+
+    QPen arrowPen(color);
+    arrowPen.setCosmetic(true);
+    arrowPen.setWidthF(1.0);
+    arrowPen.setJoinStyle(Qt::RoundJoin);
+    painter->setPen(arrowPen);
+    painter->setBrush(QBrush(color, Qt::SolidPattern));
     painter->drawPolygon(_head_arrow);
     painter->drawPolygon(_tail_arrow);
-    paintText(painter);
+
+    if (!_label.isEmpty())
+    {
+        QFont font(pal.fontFamily);
+        font.setPixelSize(9);
+        painter->setFont(font);
+        painter->setPen(QPen(halColors ? pal.text : color));
+        paintText(painter);
+    }
     painter->restore();
 }
 
