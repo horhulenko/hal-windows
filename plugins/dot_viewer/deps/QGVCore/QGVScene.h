@@ -101,6 +101,12 @@ public:
     virtual void registerNode(QGVNode* node) = 0;
     virtual void registerEdge(QGVEdge* edge) = 0;
 
+    /**
+     * Called once all nodes and edges of a loaded graph have been registered. An interaction that needs the whole
+     * graph, e.g. to tell nodes apart by their neighbors, does its work here.
+     */
+    virtual void graphLoaded() {}
+
     static void registerConstructorForPlugin(const QString& plugin, QGVInteraction*(*constructor)(QGVScene*));
     static QGVInteraction* construct(const QString& plugin, QGVScene* parent);
     static QStringList getPlugins();

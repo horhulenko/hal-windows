@@ -17,6 +17,10 @@
 #include "gui/main_window/main_window.h"
 #include "gui/settings/settings_items/settings_item_dropdown.h"
 #include <QMessageBox>
+#include <QDir>
+#include <QFileInfoList>
+#include <QHash>
+#include "hal_core/netlist/project_manager.h"
 #include <QApplication>
 #include <QClipboard>
 #include <QDialog>
@@ -42,7 +46,7 @@ namespace hal
             : ExternalContentWidget(pluginName, "DotViewer")
         {
             mOpenInputfileAction = new QAction(this);
-            mOpenInputfileAction->setToolTip("Open dot file");
+            mOpenInputfileAction->setToolTip("Open a DOT file of the project");
             connect(mOpenInputfileAction, &QAction::triggered, this, &DotViewer::handleOpenInputFileDialog);
 
             mToggleGridAction = new QAction(this);
@@ -168,10 +172,59 @@ namespace hal
             mDotScene->toggleDrawGrid();
         }
 
+        QString DotViewer::dotFileDirectory() const
+        {
+            const std::string project = ProjectManager::instance()->get_project_directory().string();
+            if (!project.empty() && QDir(QString::fromStdString(project)).exists())
+                return QDir(QString::fromStdString(project)).absolutePath();
+            if (!mFilename.isEmpty())
+                return QFileInfo(mFilename).absolutePath();
+            return QDir::currentPath();
+        }
+
         void DotViewer::handleOpenInputFileDialog()
         {
-            QString filename = QFileDialog::getOpenFileName(this, "Open dot file", ".", "Dot files (*.dot);;All files (*)");
-            if (!filename.isEmpty()) loadDotFile(filename);
+            // The DOT files of the project folder are offered directly: a graph that a script wrote earlier can be
+            // shown again without running the script once more.
+            const QDir directory(dotFileDirectory());
+            const QFileInfoList files = directory.entryInfoList({"*.dot", "*.gv"}, QDir::Files, QDir::Time);
+
+            QMenu menu;
+            QHash<QAction*, QString> pathOfAction;
+            for (const QFileInfo& file : files)
+            {
+                QAction* action = menu.addAction(file.fileName());
+                action->setToolTip(file.absoluteFilePath());
+                if (QFileInfo(mFilename) == file)
+                {
+                    action->setCheckable(true);
+                    action->setChecked(true);
+                }
+                pathOfAction[action] = file.absoluteFilePath();
+            }
+            if (files.isEmpty())
+            {
+                QAction* none = menu.addAction("No DOT files in the project folder");
+                none->setEnabled(false);
+            }
+            menu.addSeparator();
+            QAction* reload = menu.addAction("Reload");
+            reload->setEnabled(!mFilename.isEmpty());
+            QAction* browse = menu.addAction("Browse...");
+
+            QAction* chosen = menu.exec(QCursor::pos());
+            if (!chosen)
+                return;
+            if (chosen == browse)
+            {
+                const QString filename = QFileDialog::getOpenFileName(this, "Open DOT file", directory.absolutePath(), "DOT files (*.dot *.gv);;All files (*)");
+                if (!filename.isEmpty())
+                    loadDotFile(filename);
+            }
+            else if (chosen == reload)
+                loadDotFile(mFilename, mCreatorPlugin);
+            else if (pathOfAction.contains(chosen))
+                loadDotFile(pathOfAction.value(chosen));
         }
 
         void DotViewer::handleOpenInputFileByName(const QString& fileName, const QString &creator)
@@ -249,6 +302,8 @@ namespace hal
 
             // interact might be nullptr but that is OK (no interactions in this case)
             mDotScene->loadLayout(dotfileContent, interact);
+            if (interact)
+                interact->graphLoaded();
 
             // show the whole graph once the panel has its size
             QTimer::singleShot(0, mDotGraphicsView, &DotGraphicsView::fitGraph);

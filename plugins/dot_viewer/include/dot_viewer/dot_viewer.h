@@ -167,6 +167,9 @@ namespace hal
 
         QAction* mExportAction;
 
+        /** The folder DOT files are looked for in: the project folder, or the folder of the shown file. */
+        QString dotFileDirectory() const;
+
         /** Offers the export formats. */
         void handleExport();
 

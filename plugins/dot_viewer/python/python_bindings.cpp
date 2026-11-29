@@ -7,7 +7,12 @@
 #include "pybind11/stl.h"
 #include "pybind11/stl_bind.h"
 
+#include "dot_viewer/interaction/dataflow_link.h"
+#include "hal_core/netlist/netlist.h"
+
 #include <QCoreApplication>
+#include <fstream>
+#include <sstream>
 #include <QThread>
 #include <stdexcept>
 
@@ -125,6 +130,29 @@ namespace hal
             :param str creator_plugin: The name of plugin that created the ``.dot`` file. Will try to detect from content or query by popup if empty.
             :returns: ``True`` on success, ``False`` otherwise.
             :rtype: bool
+        )");
+
+        m.def(
+            "link_dataflow_graph",
+            [](const Netlist* netlist, const std::filesystem::path& path) -> std::map<u32, u32> {
+                std::ifstream file(path);
+                if (!file.is_open())
+                {
+                    throw std::runtime_error("cannot open '" + path.string() + "'");
+                }
+                std::stringstream content;
+                content << file.rdbuf();
+                return dataflow_link::link_modules(netlist, dataflow_link::parse(content.str()));
+            },
+            py::arg("netlist"),
+            py::arg("path"),
+            R"(
+            Finds the modules that the nodes of a dataflow graph stand for. A node is linked to the module ``DANA_module_<id>`` or, if the module was renamed, to the one module that has the size of the node and the same connections. This is what the viewer does when it loads the graph, the function works without the GUI as well.
+
+            :param hal_py.Netlist netlist: The netlist.
+            :param pathlib.Path path: The path to the ``.dot`` file written by the dataflow plugin.
+            :returns: The ID of the module for each node that could be linked, by the ID of the node.
+            :rtype: dict[int,int]
         )");
 
 #ifndef PYBIND11_MODULE

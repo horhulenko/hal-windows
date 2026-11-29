@@ -29,6 +29,8 @@
 #include "QGVCore/QGVScene.h"
 #include "hal_core/defines.h"
 #include <QHash>
+#include <QList>
+#include <QPair>
 #include <QString>
 
 namespace hal {
@@ -60,6 +62,12 @@ namespace hal {
          * @param[in] scene - The edge to attach to.
          */
         void registerEdge(QGVEdge* scene) override;
+
+        /**
+         * Links the nodes to their modules once the whole graph is known, see dataflow_link.h. Nodes whose module has
+         * a name of its own show that name.
+         */
+        void graphLoaded() override;
 
     private Q_SLOTS:
         /**
@@ -112,6 +120,12 @@ namespace hal {
 
         /** The label each node has in the file, e.g. "128 bit (id 39)". A renamed module is shown above it. */
         QHash<QGVNode*, QString> mFileLabel;
+
+        /** The number of the group and the number of flip-flops of each node, read from its label. */
+        QHash<QGVNode*, QPair<u32, u32>> mGroupOfNode;
+
+        /** The edges between the nodes. */
+        QList<QGVEdge*> mEdges;
 
         /** The scene that holds the displayed graph. */
         QGVScene* mScene;

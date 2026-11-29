@@ -301,6 +301,12 @@ namespace hal
         signal(SIGINT, mCleanup);
 
         MainWindow w;
+
+        // The DOT viewer is one of the panels of a project, like the Python editor: it is loaded with the GUI, so that
+        // the graphs of a project can be opened without a script having to ask for the viewer first.
+        if (!plugin_manager::get_plugin_path("dot_viewer").empty())
+            plugin_manager::load("dot_viewer");
+
         handleProgramArguments(args);
         w.show();
 

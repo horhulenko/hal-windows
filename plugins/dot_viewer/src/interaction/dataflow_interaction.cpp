@@ -6,6 +6,10 @@
 #include "QGVCore/QGVNode.h"
 #include "QGVCore/QGVEdge.h"
 #include <QMenu>
+#include "dot_viewer/interaction/dataflow_link.h"
+#include "hal_core/utilities/log.h"
+#include "hal_core/netlist/module.h"
+#include "hal_core/netlist/netlist.h"
 #include <QInputDialog>
 #include <QLineEdit>
 #include "gui/toast/toast.h"
@@ -38,27 +42,65 @@ namespace hal {
 
     void DataflowInteraction::registerEdge(QGVEdge* edge)
     {
-        Q_UNUSED(edge);
+        mEdges.append(edge);
     }
 
     void DataflowInteraction::registerNode(QGVNode* node)
     {
+        // "128 bit (id 39)": the size of the group and its number
         QRegularExpression reDot("(\\d+) bit \\(id (\\d+)\\)");
         QRegularExpressionMatch mDot = reDot.match(node->label());
         if (mDot.hasMatch())
         {
-            QRegularExpression reDana("DANA_module_(\\d+)");
-            for (const Module* m : gNetlist->get_modules())
+            mGroupOfNode[node] = qMakePair(mDot.captured(2).toUInt(), mDot.captured(1).toUInt());
+            mFileLabel[node]   = node->label();
+        }
+    }
+
+    void DataflowInteraction::graphLoaded()
+    {
+        if (!gNetlist || mGroupOfNode.isEmpty())
+            return;
+
+        // The modules are found by the name DANA gave them and, for renamed ones, by size and connections. The graph
+        // can therefore be opened again at any time without running DANA once more.
+        dataflow_link::Graph graph;
+        QHash<u32, QGVNode*> nodeOfGroup;
+        for (auto it = mGroupOfNode.constBegin(); it != mGroupOfNode.constEnd(); ++it)
+        {
+            graph.groups.push_back({it.value().first, it.value().second});
+            nodeOfGroup[it.value().first] = it.key();
+        }
+        for (QGVEdge* edge : mEdges)
+        {
+            const auto head = mGroupOfNode.constFind(edge->headNode());
+            const auto tail = mGroupOfNode.constFind(edge->tailNode());
+            if (head != mGroupOfNode.constEnd() && tail != mGroupOfNode.constEnd())
+                graph.edges.emplace_back(tail.value().first, head.value().first);
+        }
+
+        bool labelChanged = false;
+        for (const auto& [group, moduleId] : dataflow_link::link_modules(gNetlist, graph))
+        {
+            QGVNode* node  = nodeOfGroup.value(group, nullptr);
+            Module* module = gNetlist->get_module_by_id(moduleId);
+            if (!node || !module)
+                continue;
+            mModuleHash[moduleId] = node;
+            mNodeHash[node]       = moduleId;
+
+            const QString label = labelFor(node, QString::fromStdString(module->get_name()));
+            if (label != node->label())
             {
-                QRegularExpressionMatch mDana = reDana.match(QString::fromStdString(m->get_name()));
-                if (mDana.hasMatch() && mDana.captured(1) == mDot.captured(2))
-                {
-                    mModuleHash[m->get_id()] = node;
-                    mNodeHash[node] = m->get_id();
-                    mFileLabel[node] = node->label();
-                }
+                node->setLabel(label);
+                labelChanged = true;
             }
         }
+        log_info("dot_viewer", "dataflow graph: {} of {} nodes are linked to a module", mNodeHash.size(), mGroupOfNode.size());
+
+        // the boxes have to fit the names
+        if (labelChanged)
+            mScene->relayout();
     }
 
     void DataflowInteraction::handleQGVSelectionChanged()
