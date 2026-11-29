@@ -270,7 +270,6 @@ namespace hal
 
         mFileWatcher = new QFileSystemWatcher(this);
         connect(mFileWatcher, &QFileSystemWatcher::fileChanged, this, &PythonEditor::handleTabFileChanged);
-        connect(mFileWatcher, &QFileSystemWatcher::fileChanged, mFileModifiedBar, &FileModifiedBar::handleFileChanged);
 
         mSettingFontSize = new SettingsItemSpinbox("Font Size", "python/font_size", 11, "Python Editor", "Size of Font measured in pt");
         mSettingFontSize->setRange(6, 48);
@@ -581,7 +580,7 @@ namespace hal
 
         auto tab = dynamic_cast<PythonCodeEditor*>(mTabWidget->widget(index));
 
-        tab->setPlainText(QString::fromUtf8(pyText));
+        tab->setPlainText(QString::fromUtf8(pyText).replace(QStringLiteral("\r\r\n"), QStringLiteral("\r\n")));
 
         if (!info.fileName().startsWith(".unnamed_tab"))
         {
@@ -642,7 +641,7 @@ namespace hal
         if (queryPolicy == QueryAlways ||
                 ( queryPolicy == QueryIfEmpty && currentFilename.isEmpty()))
         {
-            selected_file_name = QFileDialog::getSaveFileName(this, title, getDefaultPath(), filter, nullptr, QFileDialog::DontUseNativeDialog);
+            selected_file_name = QFileDialog::getSaveFileName(this, title, getDefaultPath(), filter);
             if (selected_file_name.isEmpty())
                 return false;
 
@@ -663,8 +662,8 @@ namespace hal
             removeSnapshotFile(currentEditor);
         }
 
-        std::ofstream out(selected_file_name.toStdString(), std::ios::out);
-        if (!out.is_open())
+        QFile out(selected_file_name);
+        if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate))
         {
             log_error("gui", "could not open file path '{}' to serialize python script", selected_file_name.toStdString());
             toast::warning("Save Script Error", "Cannot save python script to\n<" + selected_file_name + ">");
@@ -701,7 +700,7 @@ namespace hal
             mPathEditorMap.remove(currentFilename);
         }
 
-        out << currentEditor->toPlainText().toStdString();
+        out.write(currentEditor->toPlainText().toUtf8());
         out.close();
 
         if (!isAutosave)
@@ -1019,6 +1018,20 @@ namespace hal
     void PythonEditor::handleTabFileChanged(QString path)
     {
         PythonCodeEditor* editor_with_modified_base_file = mPathEditorMap.value(path);
+        if (!editor_with_modified_base_file)
+            return;
+
+        // saving writes the file, the watcher reports that as well, only a different content is a change from outside
+        QFile changed(path);
+        if (changed.open(QIODevice::ReadOnly))
+        {
+            auto normalized = [](QString text) { return text.remove(QLatin1Char('\r')); };
+            if (normalized(QString::fromUtf8(changed.readAll())) == normalized(editor_with_modified_base_file->toPlainText()))
+            {
+                mFileWatcher->addPath(path);
+                return;
+            }
+        }
         editor_with_modified_base_file->setBaseFileModified(true);
         int tabIndex = mTabWidget->indexOf(editor_with_modified_base_file);
         QString tab_name = mTabWidget->tabText(tabIndex);
@@ -1033,6 +1046,7 @@ namespace hal
         if (editor_with_modified_base_file == currentEditor)
             mFileModifiedBar->setHidden(false);
 
+        mFileModifiedBar->handleFileChanged(path);
         mFileWatcher->addPath(path);
     }
 
