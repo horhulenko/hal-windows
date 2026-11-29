@@ -12,6 +12,12 @@
     var applying = false;
     var highlightIds = [];
 
+    // Change markers: the lines of the saved text, the current markers and the timer that delays their update
+    var savedLines = [''];
+    var changeMarkers = null;
+    var changeTimer = 0;
+    var changeColors = { added: '#58c28b', modified: '#f0a24a', deleted: '#f0706a' };
+
     window.MonacoEnvironment = {
         getWorkerUrl: function () { return 'vs/editor/editor.worker.js'; }
     };
@@ -24,8 +30,64 @@
         return editor.getModel().getAlternativeVersionId() !== savedVersion;
     }
 
+    function splitLines(text) {
+        return text.split(/\r\n|\r|\n/);
+    }
+
+    // What a marker shows when the mouse rests on it: the saved lines it stands for
+    function markerTooltip(marker) {
+        var lines = marker.original;
+        if (marker.type === 'added') return 'Added line';
+        var shown = lines.slice(0, 20).join('\n') + (lines.length > 20 ? '\n... (' + (lines.length - 20) + ' more lines)' : '');
+        if (marker.type === 'modified') return 'Changed line, saved text:\n' + shown;
+        return (lines.length === 1 ? 'Removed line:\n' : lines.length + ' removed lines:\n') + shown;
+    }
+
+    function refreshChangeMarkers() {
+        changeTimer = 0;
+        if (!editor || !window.halChanges) return;
+        var markers = window.halChanges.changeMarkers(savedLines, editor.getModel().getLinesContent());
+        var decorations = markers.map(function (marker) {
+            var removed = marker.type.indexOf('deleted') === 0;
+            var color = removed ? changeColors.deleted : (marker.type === 'added' ? changeColors.added : changeColors.modified);
+            return {
+                range: new monaco.Range(marker.line, 1, marker.line, 1),
+                options: {
+                    isWholeLine: true,
+                    linesDecorationsClassName: 'hal-change-' + marker.type,
+                    linesDecorationsTooltip: markerTooltip(marker),
+                    overviewRuler: { color: color, position: monaco.editor.OverviewRulerLane.Left }
+                }
+            };
+        });
+        if (changeMarkers) changeMarkers.set(decorations);
+        else changeMarkers = editor.createDecorationsCollection(decorations);
+    }
+
+    // typing triggers one update shortly after the last key instead of one per key
+    function scheduleChangeMarkers() {
+        if (changeTimer) clearTimeout(changeTimer);
+        changeTimer = setTimeout(refreshChangeMarkers, 150);
+    }
+
+    // the text the markers compare with: what is in the file
+    function setSavedText(text) {
+        savedLines = splitLines(text);
+        if (changeTimer) clearTimeout(changeTimer);
+        refreshChangeMarkers();
+    }
+
     function defineTheme(colors) {
         colors = colors || {};
+        changeColors = {
+            added: colors.changeAdded || '#58c28b',
+            modified: colors.changeModified || '#f0a24a',
+            deleted: colors.changeDeleted || '#f0706a'
+        };
+        var rootStyle = document.documentElement.style;
+        rootStyle.setProperty('--hal-change-added', changeColors.added);
+        rootStyle.setProperty('--hal-change-modified', changeColors.modified);
+        rootStyle.setProperty('--hal-change-deleted', changeColors.deleted);
         monaco.editor.defineTheme('hal', {
             base: colors.light ? 'vs' : 'vs-dark',
             inherit: true,
@@ -58,12 +120,17 @@
             editor.getModel().pushStackElement();
             applying = false;
             savedVersion = editor.getModel().getAlternativeVersionId();
+            setSavedText(text);
             post('contentChanged', text, false);
         },
         markSaved: function () {
             savedVersion = editor.getModel().getAlternativeVersionId();
+            setSavedText(editor.getValue());
             post('modifiedChanged', false);
         },
+        // Sets the text the change markers compare with, for a text that was loaded from somewhere else than its file
+        // (e.g. unsaved work restored from the last session).
+        setSavedText: setSavedText,
         markModified: function () {
             savedVersion = -1;
             post('modifiedChanged', true);
@@ -125,11 +192,14 @@
             tabSize: 4,
             insertSpaces: true,
             renderWhitespace: 'selection',
+            // room for the change markers between the line numbers and the text
+            lineDecorationsWidth: 14,
             minimap: { enabled: true }
         });
         defineTheme();
 
         editor.onDidChangeModelContent(function () {
+            scheduleChangeMarkers();
             if (applying) return;
             post('contentChanged', editor.getValue(), isModified());
         });

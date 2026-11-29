@@ -6,11 +6,26 @@
 <style>
     .halFindMatch { background: #ffff00; color: #0c0f13 !important; }
     html, body, #editor { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #1e1e1e; }
+
+    /* Change markers next to the line numbers: what differs from the saved file. The colors come from the HAL theme. */
+    :root { --hal-change-added: #58c28b; --hal-change-modified: #f0a24a; --hal-change-deleted: #f0706a; }
+    .hal-change-added, .hal-change-modified { box-sizing: border-box; margin-left: 4px; border-left: 3px solid transparent; }
+    .hal-change-added { border-left-color: var(--hal-change-added); }
+    .hal-change-modified { border-left-color: var(--hal-change-modified); }
+    /* removed lines leave nothing to mark, a triangle points at the gap between the lines where they were */
+    .hal-change-deleted-below, .hal-change-deleted-above { overflow: visible; z-index: 3; }
+    .hal-change-deleted-below::after, .hal-change-deleted-above::after {
+        content: ''; position: absolute; left: 4px; width: 0; height: 0;
+        border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 7px solid var(--hal-change-deleted);
+    }
+    .hal-change-deleted-below::after { bottom: -5px; }
+    .hal-change-deleted-above::after { top: -5px; }
 </style>
 <script src="vs/loader.js"></script>
 </head>
 <body>
 <div id="editor"></div>
+<script src="changes.js"></script>
 <script src="host.js"></script>
 </body>
 </html>

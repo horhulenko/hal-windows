@@ -323,6 +323,10 @@ namespace hal
         colors["cursor"]          = theme.color("accent").name();
         colors["widget"]          = theme.color("surface-overlay").name();
         colors["guide"]           = theme.color("border-subtle").name();
+        // change markers in the gutter: added, changed and removed lines
+        colors["changeAdded"]     = theme.color("success").name();
+        colors["changeModified"]  = theme.color("accent").name();
+        colors["changeDeleted"]   = theme.color("danger").name();
         runScript(QString("halEditor.setTheme(%1);").arg(QString::fromUtf8(QJsonDocument(colors).toJson(QJsonDocument::Compact))));
     }
 
