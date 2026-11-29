@@ -177,44 +177,23 @@ namespace hal
         if (info.isDir())
         {
             if (!info.suffix().isEmpty()) return InvalidExtension;
-            QFile ff(QDir(pathname).absoluteFilePath(QString::fromStdString(ProjectManager::s_project_file)));
-            if (ff.exists())
+            const QString projectFile = QDir(pathname).absoluteFilePath(QString::fromStdString(ProjectManager::s_project_file));
+            if (QFileInfo(projectFile).exists())
             {
-                if (!ff.open(QIODevice::ReadOnly))
-                    return ParseError;
-                QJsonParseError err;
-                QJsonDocument doc = QJsonDocument::fromJson(ff.readAll(),&err);
-                if (err.error != QJsonParseError::NoError)
-                    return ParseError;
-                if (!doc.isObject())
-                    return ParseError;
-                if (!doc.object().contains("netlist"))
-                    return NetlistError;
-                QString nl = doc.object()["netlist"].toString();
-                if (nl.isEmpty()) return NetlistError;
-                if (QFileInfo(nl).isAbsolute())
+                // The project file is judged by the same reader that opening uses. It finds a netlist or gate library
+                // by its name in the project directory when the recorded path is stale; a check of its own here used
+                // to turn such a project away before the opening code got the chance to repair it.
+                switch (ProjectJson(projectFile).status())
                 {
-                    if (!QFileInfo(nl).exists())
+                    case ProjectJson::Ok:
+                        return ProjectDirectory;
+                    case ProjectJson::NetlistError:
                         return NetlistError;
-                }
-                else
-                {
-                    if (!QFileInfo(QDir(pathname).absoluteFilePath(nl)).exists())
-                        return NetlistError;
-                }
-                QString gl = doc.object()["gate_library"].toString();
-                if (gl.isEmpty()) return GatelibError;
-                if (QFileInfo(gl).isAbsolute())
-                {
-                    if (!QFileInfo(gl).exists())
+                    case ProjectJson::GatelibError:
                         return GatelibError;
+                    default:
+                        return ParseError;
                 }
-                else
-                {
-                    if (!QFileInfo(QDir(pathname).absoluteFilePath(gl)).exists())
-                        return GatelibError;
-                }
-                return ProjectDirectory;
             }
             else
                 return OtherDirectory;
