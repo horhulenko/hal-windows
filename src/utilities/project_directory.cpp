@@ -75,11 +75,19 @@ namespace hal {
     {
         std::filesystem::path retval(filename);
         if (retval.is_relative() || filename.empty() || empty()) return retval;
-        std::string relative = filename;
-        std::string canonical_dir = get_canonical_path().string() + '/';
-        int n = canonical_dir.size();
-        if (!relative.compare(0,n,canonical_dir))
-            return (std::filesystem::path(relative.substr(n)));
-        return retval;
+
+        // Compared as paths, not as strings: on Windows the separators of the two differ ("\\" and "/"), which made every
+        // file of the project look as if it were outside of it. The absolute path then went into the project file.
+        std::error_code error;
+        const std::filesystem::path base = std::filesystem::weakly_canonical(*this, error);
+        if (error) return retval;
+        const std::filesystem::path target = std::filesystem::weakly_canonical(retval, error);
+        if (error) return retval;
+
+        const std::filesystem::path relative = target.lexically_relative(base);
+        if (relative.empty() || *relative.begin() == "..") return retval;    // not inside the project directory
+
+        // with "/" on every platform, so that a project can be moved between them
+        return std::filesystem::path(relative.generic_string());
     }
 }

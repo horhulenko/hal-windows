@@ -484,7 +484,10 @@ namespace hal
         {
             QString errorMsg = QString("Error opening project <%1>").arg(projPath);
             log_error("gui", "{}", errorMsg.toStdString());
-            displayErrorMessage(errorMsg);
+            // a dialog, not a notification that fades: a project that does not open must not look like nothing happened
+            QMessageBox::critical(qApp->activeWindow(), "Cannot open project",
+                                  QString("The project could not be opened:\n%1\n\nThe reason is in the log: %2")
+                                      .arg(QDir::toNativeSeparators(projPath), QDir::toNativeSeparators(QString::fromStdWString(LogManager::get_instance()->get_file_name().wstring()))));
             return;
         }
 

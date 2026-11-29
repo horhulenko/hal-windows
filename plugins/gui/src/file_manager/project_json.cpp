@@ -2,6 +2,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QDir>
+#include <QJsonObject>
 
 namespace hal {
     ProjectJson::ProjectJson(const QString& filename)
@@ -20,31 +21,32 @@ namespace hal {
         if (mParseError.error != QJsonParseError::NoError) return;
         if (!mDocument.isObject()) return;
 
+        // Both names are read before either file is checked: the caller needs the gate library (to load the plugin that
+        // parses it) also when the netlist entry is stale.
+        const QJsonObject json = mDocument.object();
+        mNetlist = json["netlist"].toString();
+        mGatelib = json["gate_library"].toString();
+
+        // A named file that does not exist is looked for by its name in the project directory. This covers a project
+        // that was moved (absolute paths) and a netlist entry that still points into the autosave directory.
+        const auto resolve = [this](QString& name) {
+            const QFileInfo named(QFileInfo(name).isAbsolute() ? name : QDir(mPathname).absoluteFilePath(name));
+            if (named.exists())
+                return true;
+            const QString inProject = QFileInfo(name).fileName();
+            if (QFileInfo(QDir(mPathname).absoluteFilePath(inProject)).exists())
+            {
+                name = inProject;
+                return true;
+            }
+            return false;
+        };
+
         mStatus = NetlistError;
-        if (!mDocument.object().contains("netlist")) return;
-        mNetlist = mDocument.object()["netlist"].toString();
-        if (mNetlist.isEmpty()) return;
-        if (QFileInfo(mNetlist).isAbsolute())
-        {
-            if (!QFileInfo(mNetlist).exists()) return;
-        }
-        else
-        {
-            if (!QFileInfo(QDir(mPathname).absoluteFilePath(mNetlist)).exists()) return;
-        }
+        if (mNetlist.isEmpty() || !resolve(mNetlist)) return;
 
         mStatus = GatelibError;
-        if (!mDocument.object().contains("gate_library")) return;
-        mGatelib = mDocument.object()["gate_library"].toString();
-        if (mGatelib.isEmpty()) return;
-        if (QFileInfo(mGatelib).isAbsolute())
-        {
-            if (!QFileInfo(mGatelib).exists()) return;
-        }
-        else
-        {
-            if (!QFileInfo(QDir(mPathname).absoluteFilePath(mGatelib)).exists()) return;
-        }
+        if (mGatelib.isEmpty() || !resolve(mGatelib)) return;
 
         mStatus = Ok;
     }

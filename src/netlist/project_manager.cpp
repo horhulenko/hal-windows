@@ -198,10 +198,13 @@ namespace hal
         {
             rapidjson::Value::MemberIterator netlistMember = doc.FindMember("netlist");
             std::string netlistFilename                    = netlistMember->value.GetString();
-            int n                                          = ProjectDirectory::s_shadow_dir.size() + 1;
-            if (netlistFilename.substr(0, n) == ProjectDirectory::s_shadow_dir + '/')
+            // The project file that was copied from the autosave directory names the netlist in that directory. Whatever
+            // form the path has ("autosave/x.hal", with backslashes, or absolute), the netlist of the project is the file
+            // of that name in the project directory.
+            const std::filesystem::path netlistPath(netlistFilename);
+            if (netlistPath.parent_path().filename() == ProjectDirectory::s_shadow_dir)
             {
-                netlistFilename.erase(0, n);
+                netlistFilename = netlistPath.filename().string();
                 netlistMember->value.SetString(netlistFilename.c_str(), doc.GetAllocator());
 
                 std::ofstream of(projFilePath);
@@ -251,6 +254,34 @@ namespace hal
                 m_netlist_file = doc["netlist"].GetString();
                 std::filesystem::path netlistPath(m_proj_dir);
                 netlistPath.append(m_netlist_file);
+
+                // A project file can name a netlist that is not there: one in the autosave directory, which is emptied
+                // when HAL exits (earlier versions wrote that after restoring from an autosave), or an absolute path from
+                // before the project was moved. The netlist of that name in the project directory is the one meant.
+                std::error_code error;
+                if (!std::filesystem::exists(netlistPath, error))
+                {
+                    for (const std::filesystem::path& candidate : {std::filesystem::path(m_proj_dir) / std::filesystem::path(m_netlist_file).filename(), m_proj_dir.get_default_filename(".hal")})
+                    {
+                        if (std::filesystem::exists(candidate, error))
+                        {
+                            log_warning("project_manager", "netlist '{}' named in the project file does not exist, using '{}' instead.", netlistPath.string(), candidate.string());
+                            netlistPath    = candidate;
+                            m_netlist_file = candidate.string();
+                            break;
+                        }
+                    }
+                }
+                if (!std::filesystem::exists(gatelibPath, error))
+                {
+                    const std::filesystem::path candidate = std::filesystem::path(m_proj_dir) / gatelibPath.filename();
+                    if (std::filesystem::exists(candidate, error))
+                    {
+                        log_warning("project_manager", "gate library '{}' named in the project file does not exist, using '{}' instead.", gatelibPath.string(), candidate.string());
+                        gatelibPath    = candidate;
+                        m_gatelib_path = candidate.string();
+                    }
+                }
                 m_netlist_load = netlist_factory::load_netlist(netlistPath,gatelibPath);
                 if (!m_netlist_load)
                 {
