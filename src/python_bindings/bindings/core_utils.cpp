@@ -1,3 +1,4 @@
+#include "hal_core/utilities/crash_guard.h"
 #include "hal_core/python_bindings/python_bindings.h"
 
 namespace hal
@@ -7,6 +8,12 @@ namespace hal
         auto py_core_utils = m.def_submodule("CoreUtils", R"(
             HAL Core Utility functions.
     )");
+
+        py_core_utils.def("trigger_test_crash", &crash_guard::trigger_test_crash, py::arg("kind") = std::string("access_violation"), R"(
+            Crashes HAL on purpose, to try out the crash handling: the error window, the dump and the recovery.
+
+            :param str kind: ``access_violation``, ``stack_overflow``, ``division_by_zero``, ``exception`` or ``abort``.
+        )");
 
         py_core_utils.def("get_binary_directory", &utils::get_binary_directory, R"(
             Get the path to the executable of HAL.

@@ -23,6 +23,10 @@ target_link_libraries(utilities
                         ${CMAKE_DL_LIBS}
                         RapidJSON::RapidJSON
                       )
+if(WIN32)
+    # minidumps and call stacks of the crash guard
+    target_link_libraries(utilities PRIVATE dbghelp)
+endif()
 install(TARGETS utilities
         EXPORT hal
         LIBRARY DESTINATION ${LIBRARY_INSTALL_DIRECTORY}

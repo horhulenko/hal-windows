@@ -1,3 +1,4 @@
+#include "hal_core/utilities/crash_guard.h"
 #include "hal_core/defines.h"
 #include "hal_core/netlist/gate_library/gate_library_manager.h"
 #include "hal_core/netlist/netlist.h"
@@ -119,6 +120,8 @@ static void report_unhandled_exception()
 int main(int argc, const char* argv[])
 {
     std::set_terminate(report_unhandled_exception);
+    // from here on a crash becomes an exception with a dump and a report instead of ending the process
+    crash_guard::install();
 
 #ifdef HAL_GUI_LAUNCHER
     // the windowed launcher always starts the graphical interface, whatever it is asked to open

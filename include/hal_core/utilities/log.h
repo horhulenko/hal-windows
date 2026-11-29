@@ -137,6 +137,16 @@ namespace hal
         void set_file_name(const std::filesystem::path& file_name);
 
         /**
+         * Get the file the log is written to.
+         *
+         * @returns The path of the log file.
+         */
+        std::filesystem::path get_file_name() const
+        {
+            return m_file_path;
+        }
+
+        /**
          * Set the logging format pattern.<br>
          * Look at the speedlog documentation to get details about the format string.
          *

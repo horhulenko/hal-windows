@@ -138,7 +138,9 @@ if(WIN32)
 endif()
 
 if(MSVC)
-    add_compile_options(/utf-8 /permissive- /EHsc /bigobj /Zc:__cplusplus /wd4251 /wd4275 /wd4996)
+    # /EHa instead of /EHsc: the crash guard (hal_core/utilities/crash_guard.h) turns access violations and other
+    # crashes into C++ exceptions. Only code compiled with /EHa runs its destructors and catch blocks for them.
+    add_compile_options(/utf-8 /permissive- /EHa /bigobj /Zc:__cplusplus /wd4251 /wd4275 /wd4996)
     add_compile_definitions(NOMINMAX NOGDI _USE_MATH_DEFINES _CRT_SECURE_NO_WARNINGS WIN32_LEAN_AND_MEAN)
 endif()
 

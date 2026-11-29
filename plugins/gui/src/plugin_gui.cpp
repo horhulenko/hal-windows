@@ -18,11 +18,13 @@
 #include "gui/style/theme.h"
 #include "gui/graph_widget/layout_locker.h"
 #include "gui/comment_system/comment_manager.h"
+#include "gui/crash/crash_window.h"
 
 #include "hal_core/netlist/gate_library/gate_library_manager.h"
 #include "hal_core/netlist/netlist.h"
 #include "hal_core/plugin_system/plugin_manager.h"
 #include "hal_core/utilities/log.h"
+#include "hal_core/utilities/crash_guard.h"
 #include "hal_core/utilities/utils.h"
 #include "hal_core/netlist/project_manager.h"
 #include "hal_core/utilities/project_directory.h"
@@ -37,10 +39,12 @@
 #include <QResource>
 #include <QSettings>
 #include <QString>
+#include <QTimer>
 #include <QDebug>
 #include <QDebug>
 
 #include <signal.h>
+#include <stdexcept>
 
 namespace hal
 {
@@ -64,7 +68,8 @@ namespace hal
             break;
         case QtFatalMsg:
             fprintf(stderr, "Fatal: %s (%s:%u, %s)\n", localMsg.constData(), file, context.line, function);
-            break;
+            // Qt ends the process after a fatal message. The exception goes to the event loop instead, which reports it.
+            throw std::runtime_error("Qt reported a fatal error: " + std::string(localMsg.constData()));
         }
 
         if (localMsg.startsWith("QFSFileEngine::open"))
@@ -164,9 +169,50 @@ namespace hal
     {
         log_info("gui", "Emergency dump of executed actions on signal {}", sig);
         UserActionManager::instance()->crashDump(sig);
+        // abort() cannot be continued: the crash guard keeps the windows alive on a new event loop (GUI thread) or stops
+        // the thread (any other), it returns only if neither is possible
+        if (sig == SIGABRT)
+            crash_guard::handle_abort();
         signal(sig,SIG_DFL);
         return;
     }
+
+    namespace
+    {
+        /**
+         * The application object. No exception may leave an event handler, Qt would end the process. They are caught
+         * here, below every handler of the GUI thread: a crash (already reported by the crash guard) and any other
+         * exception, which is reported the same way. The event is dropped and the event loop goes on.
+         */
+        class GuiApplication : public QApplication
+        {
+        public:
+            using QApplication::QApplication;
+
+            bool notify(QObject* receiver, QEvent* event) override
+            {
+                try
+                {
+                    return QApplication::notify(receiver, event);
+                }
+                catch (const crash_guard::CrashError&)
+                {
+                    // reported by the crash guard already
+                }
+                catch (const std::exception& e)
+                {
+                    crash_guard::report_error("Unhandled exception in the user interface", e.what());
+                }
+                catch (...)
+                {
+                    crash_guard::report_error("Unhandled exception in the user interface", "of unknown type");
+                }
+                // only here, after the catch block, the stack of the crash is gone and its guard page can be restored
+                crash_guard::recovered();
+                return false;
+            }
+        };
+    }    // namespace
 
     bool PluginGui::exec(ProgramArguments& args)
     {
@@ -176,7 +222,9 @@ namespace hal
 
         qInstallMessageHandler(myMessageOutput);
 
-        QApplication a(argc, const_cast<char**>(argv));
+        GuiApplication a(argc, const_cast<char**>(argv));
+        crash_guard::protect_current_thread("GUI thread");
+        CrashWindow::install();
         //FocusLogger focusLogger(&a);
 
         QObject::connect(&a, &QApplication::aboutToQuit, cleanup);
@@ -255,6 +303,23 @@ namespace hal
         MainWindow w;
         handleProgramArguments(args);
         w.show();
+
+        // Diagnostics: HAL_TEST_CRASH=<kind> crashes once inside an event handler shortly after the start, to try out the
+        // crash handling (kinds: see crash_guard::trigger_test_crash). With HAL_TEST_CRASH_EXIT set as well, HAL reports
+        // that its event loop is still alive a few seconds later and quits, which makes the check scriptable.
+        const QByteArray testCrash = qgetenv("HAL_TEST_CRASH");
+        if (!testCrash.isEmpty())
+        {
+            QTimer::singleShot(1500, &a, [testCrash]() { crash_guard::trigger_test_crash(testCrash.toStdString()); });
+            if (qEnvironmentVariableIsSet("HAL_TEST_CRASH_EXIT"))
+            {
+                QTimer::singleShot(6000, &a, []() {
+                    fprintf(stderr, "HAL_TEST_CRASH: event loop still alive%c", 10);
+                    fflush(stderr);
+                    QApplication::exit(0);
+                });
+            }
+        }
         auto ret = a.exec();
         return ret;
     }

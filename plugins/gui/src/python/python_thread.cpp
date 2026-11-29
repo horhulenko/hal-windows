@@ -1,3 +1,4 @@
+#include "hal_core/utilities/crash_guard.h"
 #include "gui/python/python_thread.h"
 #include "gui/python/python_context.h"
 #include <QDebug>
@@ -36,6 +37,9 @@ namespace hal {
 
     void PythonThread::run()
     {
+        // a crash of a plugin function that the script calls becomes a Python exception, the script ends with an error
+        crash_guard::protect_current_thread("Python script thread");
+
         // decides it's our turn.
         PythonMutex pmutex;
         py::dict tmp_context(py::globals());
@@ -84,6 +88,9 @@ namespace hal {
             qDebug() << "Exception";
             mErrorMessage = QString::fromStdString(std::string(e.what()) + "#\n");
         }
+
+        // the script is done, whatever a crash used up is restored for the next one
+        crash_guard::recovered();
 
        // running out of scope calls PyGILState_Release(state);
     }
